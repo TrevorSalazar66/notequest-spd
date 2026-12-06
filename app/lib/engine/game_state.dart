@@ -271,6 +271,7 @@ class NoteQuestGameState extends ChangeNotifier {
   int paralyzedTurns = 0;
   int furyBonusDamage = 0;
   int permanentDamageBonus = 0;
+  bool useHornAttack = false;
   bool stealthActive = false;
   bool ignoreNextTrap = false;
 
@@ -540,6 +541,8 @@ class NoteQuestGameState extends ChangeNotifier {
     paralyzedTurns = 0;
     furyBonusDamage = 0;
     permanentDamageBonus = 0;
+    useHornAttack = race.id == 'rinoceroide' &&
+        (heroClass.startingWeapon.damage.contains('-') || heroClass.startingWeapon.twoHanded);
     stealthActive = false;
     ignoreNextTrap = false;
     equippedWeapon = heroClass.startingWeapon;
@@ -1286,9 +1289,11 @@ class NoteQuestGameState extends ChangeNotifier {
 
     stealthActive = false;
 
-    // Regra de Duas Mãos sem fonte de luz extra
+    // Regra de Chifre do Rinoceróide ou Duas Mãos sem fonte de luz extra
     var damageExpr = equippedWeapon.damage;
-    if (equippedWeapon.twoHanded && !hasLantern) {
+    if (race.id == 'rinoceroide' && useHornAttack) {
+      damageExpr = '1d6';
+    } else if (equippedWeapon.twoHanded && !hasLantern) {
       if (race.id == 'rinoceroide') {
         damageExpr = '1d6';
         _log('Sem lanterna para arma de Duas Mãos — atacando com chifre (1d6)!');
@@ -1460,7 +1465,19 @@ class NoteQuestGameState extends ChangeNotifier {
     // Vantagem Homem-Gosma
     if (race.id == 'homem_gosma') {
       hp = maxHp;
+      emitVfx('vfx_heal', heroPos, text: 'ENGOLFAR!', colorArgb: 0xFF66BB6A);
       _log('Homem-Gosma: você engolfa o corpo e recupera todos os PV!');
+    }
+
+    // Vantagem Cozinheiro: ganha 1 Provisão por monstro que não seja Morto-Vivo
+    if (heroClass.id == 'cozinheiro' && !m.hasTrait('Morto-Vivo')) {
+      _addToBackpack(BackpackItem(
+        name: 'Provisão',
+        description: 'Refeição preparada pelo Cozinheiro. Coma para recuperar +3 PV (ou venda na cidade).',
+        kind: 'provision',
+        sellValue: 1,
+      ));
+      _log('Cozinheiro: você preparou +1 Provisão com os restos de ${m.name}!');
     }
 
     // Traço: Espólios (agora dropa fisicamente no chão estilo SPD!)
@@ -2164,6 +2181,37 @@ class NoteQuestGameState extends ChangeNotifier {
     }
   }
 
+  /// Habilidade de Classe (Ferreiro): recupera todos os PV das armaduras gastando 1 Tocha.
+  void ferreiroRepairArmorWithTorch() {
+    if (heroClass.id != 'ferreiro' || status != RunStatus.playing) return;
+    if (equippedArmor.isEmpty) {
+      _log('Ferreiro: você não tem nenhuma armadura equipada para reparar.');
+      notifyListeners();
+      return;
+    }
+    _consumeTorch('Ferreiro: você usa 1 tocha para forjar e reparar suas armaduras!');
+    if (status != RunStatus.playing) {
+      notifyListeners();
+      return;
+    }
+    for (final a in equippedArmor.values) {
+      a.currentHp = a.maxHp;
+    }
+    emitVfx('vfx_heal', heroPos, text: 'FORJADO!', colorArgb: 0xFFFFB74D);
+    _autoSave();
+    notifyListeners();
+  }
+
+  /// Habilidade Racial (Rinoceróide): alterna entre atacar com o Chifre (1d6) ou a Arma equipada.
+  void toggleRhinoHornAttack() {
+    if (race.id != 'rinoceroide') return;
+    useHornAttack = !useHornAttack;
+    _log(useHornAttack
+        ? 'Rinoceróide: modo de ataque alterado para Chifre (1d6).'
+        : 'Rinoceróide: modo de ataque alterado para ${equippedWeapon.name} (${equippedWeapon.damage}).');
+    notifyListeners();
+  }
+
   /// Ação especial: Desarmar Armadilhas na sala atual (1 tocha).
   void disarmTrapsInRoom() {
     if (status != RunStatus.playing) return;
@@ -2328,6 +2376,11 @@ class NoteQuestGameState extends ChangeNotifier {
       _consumeOneFromBackpack(index);
       emitVfx('vfx_heal', heroPos, text: 'PV CHEIO', colorArgb: 0xFF66BB6A);
       _log('Você bebeu Poção de Vida e recuperou todos os PV ($hp/$maxHp)!');
+    } else if (item.kind == 'provision') {
+      hp = min(maxHp, hp + 3);
+      _consumeOneFromBackpack(index);
+      emitVfx('vfx_heal', heroPos, text: '+3 PV', colorArgb: 0xFF66BB6A);
+      _log('Você comeu 1 Provisão e recuperou +3 PV ($hp/$maxHp).');
     } else if (item.kind == 'potion_mana') {
       for (final s in spells) {
         s.usesRemaining = s.maxUses;

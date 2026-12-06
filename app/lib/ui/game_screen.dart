@@ -292,6 +292,10 @@ class _GameScreenState extends State<GameScreen> {
   Widget _buildActionBar(NoteQuestGameState s) {
     final secretHint = s.currentRoomCanHaveSecret;
     final potionIdx = s.backpack.indexWhere((i) => i.kind == 'potion_hp');
+    final provisionIdx = s.backpack.indexWhere((i) => i.kind == 'provision');
+    final ferreiroCanRepair = s.heroClass.id == 'ferreiro' &&
+        s.torches > 0 &&
+        s.equippedArmor.values.any((a) => a.currentHp < a.maxHp);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
@@ -314,12 +318,26 @@ class _GameScreenState extends State<GameScreen> {
             () => s.disarmTrapsInRoom(),
           ),
           _actionIconBtn(Icons.visibility_off, 'Furtivo', () => s.attemptStealth()),
+          if (ferreiroCanRepair)
+            _actionPixelBtn(
+              'assets/images/ui/equip_hammer.png',
+              'Forjar',
+              () => s.ferreiroRepairArmorWithTorch(),
+              highlight: true,
+            ),
           if (potionIdx != -1)
             _actionPixelBtn(
               'assets/images/ui/item_potion.png',
               'Poção',
               () => s.useBackpackItem(potionIdx),
               highlight: s.hp <= s.maxHp ~/ 2,
+            )
+          else if (provisionIdx != -1)
+            _actionPixelBtn(
+              'assets/images/ui/item_provision.png',
+              'Comer',
+              () => s.useBackpackItem(provisionIdx),
+              highlight: s.hp <= s.maxHp - 3,
             ),
           _actionPixelBtn('assets/images/ui/item_scroll.png', 'Magias', () => _showSpellsDialog(s)),
           _actionPixelBtn('assets/images/ui/item_bag.png', 'Mochila', () => _showBackpackDialog(s)),

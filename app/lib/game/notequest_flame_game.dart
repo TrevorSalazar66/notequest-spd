@@ -244,6 +244,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'ui/item_coin.png',
       'ui/item_key.png',
       'ui/item_potion.png',
+      'ui/item_provision.png',
       'ui/item_scroll.png',
       'ui/item_sword.png',
       'ui/item_armor.png',

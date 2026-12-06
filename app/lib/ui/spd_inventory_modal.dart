@@ -30,6 +30,7 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     return switch (item.kind) {
       'magic' || 'wonder' => const Color(0xFFBA68C8),
       'potion_hp' || 'potion_mana' => const Color(0xFFE57373),
+      'provision' => const Color(0xFF81C784),
       'scroll' => const Color(0xFF64B5F6),
       'treasure' => const Color(0xFFFFD54F),
       'weapon' || 'armor' => const Color(0xFF90A4AE),
@@ -135,14 +136,20 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                   crossAxisSpacing: 6,
                   childAspectRatio: 1.55,
                   children: [
-                    // Slot Arma com sprite único + glow se encantada
+                    // Slot Arma com sprite único + glow se encantada (ou Chifre do Rinoceróide)
                     _buildEquipSlot(
-                      label: s.equippedWeapon.name,
-                      sub: '${s.equippedWeapon.damage}${s.equippedWeapon.twoHanded ? " 2M" : ""}',
+                      label: s.race.id == 'rinoceroide' && s.useHornAttack
+                          ? 'Chifre (Rinoceróide)'
+                          : s.equippedWeapon.name,
+                      sub: s.race.id == 'rinoceroide' && s.useHornAttack
+                          ? '1d6 • Natural'
+                          : '${s.equippedWeapon.damage}${s.equippedWeapon.twoHanded ? " 2M" : ""}',
                       asset: ItemVisuals.weaponAsset(s.equippedWeapon.name),
                       occupied: true,
-                      enchant: weaponEnchant,
-                      borderColor: weaponEnchant?.glowColor ?? const Color(0xFFFFB74D),
+                      enchant: s.race.id == 'rinoceroide' && s.useHornAttack ? null : weaponEnchant,
+                      borderColor: s.race.id == 'rinoceroide' && s.useHornAttack
+                          ? const Color(0xFF81C784)
+                          : (weaponEnchant?.glowColor ?? const Color(0xFFFFB74D)),
                       onTap: () => _showWeaponInspectDialog(s.equippedWeapon, weaponEnchant),
                     ),
                     // 5 Slots de Armadura (cada peça com sprite único!)
@@ -151,10 +158,14 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                   ],
                 ),
 
-                if (s.hasLantern || s.hasMasterKey) ...[
+                if (s.hasLantern ||
+                    s.hasMasterKey ||
+                    s.heroClass.id == 'ferreiro' ||
+                    s.race.id == 'rinoceroide') ...[
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
+                    runSpacing: 6,
                     children: [
                       if (s.hasLantern)
                         Chip(
@@ -169,6 +180,49 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                           backgroundColor: const Color(0xFF2B243B),
                           avatar: _pixelImg('assets/images/ui/item_master_key.png', size: 16),
                           label: const Text('Chave-Mestra', style: TextStyle(fontSize: 11)),
+                        ),
+                      if (s.heroClass.id == 'ferreiro')
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: const Color(0xFF3A2418),
+                          side: const BorderSide(color: Color(0xFFFFB74D)),
+                          avatar: _pixelImg('assets/images/ui/equip_hammer.png', size: 16),
+                          label: Text(
+                            'Forjar Armaduras (1 Tocha)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: s.torches > 0 && s.equippedArmor.isNotEmpty
+                                  ? Colors.amberAccent
+                                  : Colors.white38,
+                            ),
+                          ),
+                          onPressed: s.torches > 0 && s.equippedArmor.isNotEmpty
+                              ? () {
+                                  s.ferreiroRepairArmorWithTorch();
+                                  setState(() {});
+                                }
+                              : null,
+                        ),
+                      if (s.race.id == 'rinoceroide')
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: s.useHornAttack
+                              ? const Color(0xFF1F3826)
+                              : const Color(0xFF2B243B),
+                          side: BorderSide(
+                            color: s.useHornAttack
+                                ? const Color(0xFF81C784)
+                                : const Color(0xFF6A5C82),
+                          ),
+                          avatar: _pixelImg('assets/images/sprites/race_rinoceroide.png', size: 16),
+                          label: Text(
+                            s.useHornAttack ? 'Ataque: Chifre (1d6)' : 'Ataque: Arma Equipada',
+                            style: const TextStyle(fontSize: 11, color: Colors.white),
+                          ),
+                          onPressed: () {
+                            s.toggleRhinoHornAttack();
+                            setState(() {});
+                          },
                         ),
                     ],
                   ),
@@ -435,13 +489,16 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     final isEquip = item.weapon != null || item.armor != null;
     final isConsumable = item.kind == 'potion_hp' ||
         item.kind == 'potion_mana' ||
+        item.kind == 'provision' ||
         item.kind == 'scroll' ||
         item.name.toLowerCase().contains('fúria') ||
         item.name.toLowerCase().contains('sorte');
 
     final primaryLabel = isEquip
         ? 'EQUIPAR'
-        : (item.kind == 'scroll' ? 'LER' : (isConsumable ? 'BEBER / USAR' : 'INSPECIONAR'));
+        : (item.kind == 'provision'
+            ? 'COMER (+3 PV)'
+            : (item.kind == 'scroll' ? 'LER' : (isConsumable ? 'BEBER / USAR' : 'INSPECIONAR')));
 
     showDialog<void>(
       context: context,

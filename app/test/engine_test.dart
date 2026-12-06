@@ -241,4 +241,62 @@ void main() {
     expect(state.pendingRoomEvent, isNull);
     expect(state.hp, state.maxHp);
   });
+
+  test('Habilidades de Ferreiro, Cozinheiro e Rinoceróide funcionam corretamente', () {
+    // 1. Ferreiro: repara armadura danificada gastando 1 Tocha
+    final sFerreiro = NoteQuestGameState(repo: repo, dice: DiceRoller(41));
+    sFerreiro.startNewRun(
+      name: 'Brog',
+      fixedRace: repo.basicRaces.firstWhere((r) => r.id == 'anao'),
+      fixedClass: repo.basicClasses.firstWhere((c) => c.id == 'ferreiro'),
+    );
+    sFerreiro.equippedArmor['elmo'] = ArmorDef(
+      name: 'Elmo de Ferro',
+      slot: 'elmo',
+      maxHp: 4,
+      currentHp: 1,
+    );
+    final torchesBefore = sFerreiro.torches;
+    sFerreiro.ferreiroRepairArmorWithTorch();
+    expect(sFerreiro.torches, torchesBefore - 1);
+    expect(sFerreiro.equippedArmor['elmo']!.currentHp, 4);
+
+    // 2. Cozinheiro: ganha Provisão ao abater monstro não morto-vivo e come para +3 PV
+    final sChef = NoteQuestGameState(repo: repo, dice: DiceRoller(42));
+    sChef.startNewRun(
+      name: 'Gusteau',
+      fixedRace: repo.basicRaces.firstWhere((r) => r.id == 'humano'),
+      fixedClass: repo.basicClasses.firstWhere((c) => c.id == 'cozinheiro'),
+    );
+    sChef.hp = sChef.maxHp - 5;
+    final monsterPos = GridPoint(sChef.heroPos.x + 1, sChef.heroPos.y);
+    sChef.currentMap.setTile(monsterPos, TileType.floor);
+    final rat = MonsterEntity(
+      id: 999,
+      name: 'Rato Gigante',
+      maxHp: 1,
+      damage: 1,
+      traits: const ['Fugitivo'],
+      pos: monsterPos,
+      asleep: true,
+    );
+    sChef.monsters.add(rat);
+    sChef.handleTileTap(monsterPos); // ataque surpresa (+2) garante abate no Rato de 1 PV
+    final provIdx = sChef.backpack.indexWhere((i) => i.kind == 'provision');
+    expect(provIdx, isNot(-1));
+    final hpBeforeEat = sChef.hp;
+    sChef.useBackpackItem(provIdx);
+    expect(sChef.hp, hpBeforeEat + 3);
+
+    // 3. Rinoceróide: ativa Chifre (1d6) automaticamente quando arma inicial é fraca e permite alternar
+    final sRhino = NoteQuestGameState(repo: repo, dice: DiceRoller(43));
+    sRhino.startNewRun(
+      name: 'Chifrudão',
+      fixedRace: repo.basicRaces.firstWhere((r) => r.id == 'rinoceroide'),
+      fixedClass: repo.basicClasses.firstWhere((c) => c.id == 'mendigo'),
+    );
+    expect(sRhino.useHornAttack, isTrue);
+    sRhino.toggleRhinoHornAttack();
+    expect(sRhino.useHornAttack, isFalse);
+  });
 }

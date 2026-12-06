@@ -120,6 +120,8 @@ class ItemVisuals {
       file = 'ui/item_elixir_luck.png';
     } else if (n.contains('jóia') || n.contains('safira') || n.contains('rubi')) {
       file = 'ui/item_gem.png';
+    } else if (item.kind == 'provision') {
+      file = 'ui/item_provision.png';
     } else if (item.kind == 'potion_hp' || item.kind == 'potion_mana') {
       file = 'ui/item_potion.png';
     } else if (item.kind == 'scroll') {
