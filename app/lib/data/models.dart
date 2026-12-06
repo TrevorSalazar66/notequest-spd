@@ -1,4 +1,4 @@
-/// Modelos tipados para todos os dados JSON do NoteQuest.
+// Modelos tipados para todos os dados JSON do NoteQuest.
 
 class RollRange {
   final int min;
