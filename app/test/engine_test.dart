@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notequest_spd/data/item_visuals.dart';
 import 'package:notequest_spd/data/models.dart';
 import 'package:notequest_spd/data/notequest_repository.dart';
 import 'package:notequest_spd/engine/dice.dart';
@@ -79,7 +80,7 @@ void main() {
       fixedDungeon: repo.dungeonsById['palacio'],
     );
     state.coins = 42;
-    state.backpack.add(const BackpackItem(
+    state.backpack.add(BackpackItem(
       name: 'Poção de Vida',
       description: 'Recupera todos os PV.',
       kind: 'potion_hp',
@@ -127,7 +128,7 @@ void main() {
     final dest = GridPoint(start.x + 2, start.y + 1);
 
     // Larga um item na posição inicial
-    state.backpack.add(const BackpackItem(
+    state.backpack.add(BackpackItem(
       name: 'Poção de Vida',
       description: 'Recupera todos os PV.',
       kind: 'potion_hp',
@@ -185,5 +186,24 @@ void main() {
     expect(preset, isNotNull);
     map.applyPresetLayout(seg!, preset!, northDoor.direction);
     expect(map.isWalkable(northDoor.pos + northDoor.direction), isTrue);
+  });
+
+  test('Inventário 5x6 (30 slots), stack infinito, sprites únicos e modificador Vorpal', () {
+    expect(NoteQuestGameState.maxBackpackSlots, 30);
+    final p1 = BackpackItem(name: 'Poção de Vida', description: 'Recupera todos os PV.', kind: 'potion_hp');
+    final p2 = BackpackItem(name: 'Poção de Vida', description: 'Recupera todos os PV.', kind: 'potion_hp');
+    expect(p1.canStackWith(p2), isTrue);
+
+    // Sprites únicos por arma e por peça de armadura
+    expect(ItemVisuals.weaponAsset('Rapieira'), isNot(ItemVisuals.weaponAsset('Machado')));
+    expect(ItemVisuals.weaponAsset('Adaga'), isNot(ItemVisuals.weaponAsset('Martelo')));
+    expect(ItemVisuals.armorAsset('elmo', 'Elmo'), isNot(ItemVisuals.armorAsset('botas', 'Botas')));
+    expect(ItemVisuals.armorAsset('peitoral', 'Peitoral'), isNot(ItemVisuals.armorAsset('ombreiras', 'Ombreiras')));
+
+    // Detecção de encantamento Vorpal com descrição mecânica
+    final vorpal = ItemVisuals.detectEnchantment('Espada Vorpal');
+    expect(vorpal, isNotNull);
+    expect(vorpal!.badge, 'VORPAL');
+    expect(vorpal.effectText.toLowerCase(), contains('6'));
   });
 }

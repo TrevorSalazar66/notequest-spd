@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../data/item_visuals.dart';
 import '../data/models.dart';
 import '../engine/game_state.dart';
 
-/// Janela de Inventário, Equipáveis (Arma + 5 Peças de Armadura) e Consumíveis
-/// no estilo visual clássico do Shattered Pixel Dungeon.
+/// Janela de Inventário no estilo clássico do Shattered Pixel Dungeon:
+/// - 6 slots de equipamento com sprites 16x16 ÚNICOS (Arma + 5 peças de Armadura)
+/// - Grade 5x6 (30 slots) com stack infinito (badge xN)
+/// - Destaque visual de encantamento/modificador (glow + badge) e descrição mecânica explícita.
 class SpdInventoryModal extends StatefulWidget {
   final NoteQuestGameState state;
 
@@ -22,26 +25,8 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     ('botas', 'Botas'),
   ];
 
-  String _assetForItem(BackpackItem item) {
-    final n = item.name.toLowerCase();
-    if (n.contains('lamparina')) return 'assets/images/ui/item_lantern.png';
-    if (n.contains('chave')) return 'assets/images/ui/item_master_key.png';
-    if (n.contains('coroa')) return 'assets/images/ui/item_crown.png';
-    if (n.contains('fúria')) return 'assets/images/ui/item_elixir_fury.png';
-    if (n.contains('sorte')) return 'assets/images/ui/item_elixir_luck.png';
-    if (n.contains('jóia') || n.contains('safira') || n.contains('rubi')) {
-      return 'assets/images/ui/item_gem.png';
-    }
-    return switch (item.kind) {
-      'potion_hp' || 'potion_mana' => 'assets/images/ui/item_potion.png',
-      'scroll' => 'assets/images/ui/item_scroll.png',
-      'weapon' => 'assets/images/ui/item_sword.png',
-      'armor' => 'assets/images/ui/item_armor.png',
-      _ => 'assets/images/ui/item_coin.png',
-    };
-  }
-
-  Color _borderForItem(BackpackItem item) {
+  Color _borderForItem(BackpackItem item, EnchantmentVisual? enchant) {
+    if (enchant != null) return enchant.glowColor;
     return switch (item.kind) {
       'magic' || 'wonder' => const Color(0xFFBA68C8),
       'potion_hp' || 'potion_mana' => const Color(0xFFE57373),
@@ -52,19 +37,45 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     };
   }
 
-  Widget _pixelImg(String path, {double size = 28}) {
-    return Image.asset(
+  Widget _pixelImg(String path, {double size = 28, EnchantmentVisual? enchant}) {
+    final img = Image.asset(
       path,
       width: size,
       height: size,
       filterQuality: FilterQuality.none,
       fit: BoxFit.contain,
     );
+    if (enchant == null) return img;
+
+    // Efeito visual de encantamento / modificador (aura luminosa + brilho sutil)
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            enchant.glowColor.withValues(alpha: 0.45),
+            enchant.glowColor.withValues(alpha: 0.0),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: enchant.glowColor.withValues(alpha: 0.55),
+            blurRadius: 8,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: img,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
+    final weaponEnchant = ItemVisuals.detectEnchantment(
+      s.equippedWeapon.name,
+      s.equippedWeapon.special,
+    );
 
     return Dialog(
       backgroundColor: const Color(0xFF1A1624),
@@ -73,7 +84,7 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
         side: const BorderSide(color: Color(0xFF6A5C82), width: 2),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 680),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: SingleChildScrollView(
@@ -81,18 +92,18 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Título estilo SPD
+                // Cabeçalho estilo SPD
                 Row(
                   children: [
                     _pixelImg('assets/images/ui/item_bag.png', size: 22),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Mochila & Equipamento (${s.backpack.length}/10)',
+                        'Mochila & Equipamento (${s.backpack.length}/${NoteQuestGameState.maxBackpackSlots})',
                         style: const TextStyle(
                           color: Color(0xFFFFCA28),
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -103,14 +114,14 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                     ),
                   ],
                 ),
-                const Divider(color: Color(0xFF3F3552), height: 14),
+                const Divider(color: Color(0xFF3F3552), height: 12),
 
-                // EQUIPADOS (Arma + 5 Peças de Armadura)
+                // EQUIPADOS (Arma + 5 Peças de Armadura — cada um com sprite único!)
                 const Text(
                   'EQUIPADO',
                   style: TextStyle(
                     color: Colors.white54,
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.0,
                   ),
@@ -124,27 +135,22 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                   crossAxisSpacing: 6,
                   childAspectRatio: 1.55,
                   children: [
-                    // Slot Arma
+                    // Slot Arma com sprite único + glow se encantada
                     _buildEquipSlot(
                       label: s.equippedWeapon.name,
                       sub: '${s.equippedWeapon.damage}${s.equippedWeapon.twoHanded ? " 2M" : ""}',
-                      asset: 'assets/images/ui/item_sword.png',
+                      asset: ItemVisuals.weaponAsset(s.equippedWeapon.name),
                       occupied: true,
-                      borderColor: const Color(0xFFFFB74D),
-                      onTap: () => _showMessage(
-                        s.equippedWeapon.name,
-                        'Dano: ${s.equippedWeapon.damage}\n'
-                        '${s.equippedWeapon.twoHanded ? "Duas Mãos (precisa de Lamparina/Luz extra).\n" : ""}'
-                        '${s.equippedWeapon.special ?? "Arma equipada atualmente."}',
-                      ),
+                      enchant: weaponEnchant,
+                      borderColor: weaponEnchant?.glowColor ?? const Color(0xFFFFB74D),
+                      onTap: () => _showWeaponInspectDialog(s.equippedWeapon, weaponEnchant),
                     ),
-                    // 5 Slots de Armadura do NoteQuest
+                    // 5 Slots de Armadura (cada peça com sprite único!)
                     for (final (slotId, slotName) in _armorSlots)
                       _buildArmorSlot(s, slotId, slotName),
                   ],
                 ),
 
-                // Relíquias passivas ativas
                 if (s.hasLantern || s.hasMasterKey) ...[
                   const SizedBox(height: 8),
                   Wrap(
@@ -168,27 +174,27 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                   ),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 const Text(
-                  'MOCHILA (TOQUE PARA USAR / EQUIPAR / LARGAR)',
+                  'MOCHILA 5×6 (ITENS IGUAIS EMPILHAM INFINITAMENTE)',
                   style: TextStyle(
                     color: Colors.white54,
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                    letterSpacing: 0.7,
                   ),
                 ),
                 const SizedBox(height: 6),
 
-                // GRADE 5x2 DE 10 SLOTS (EXATO ESTILO SPD!)
+                // GRADE 5 COLUNAS × 6 LINHAS = 30 SLOTS (EXATO ESTILO SPD!)
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: 10,
+                  itemCount: NoteQuestGameState.maxBackpackSlots,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 5,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 5,
+                    crossAxisSpacing: 5,
                     childAspectRatio: 1.0,
                   ),
                   itemBuilder: (_, idx) {
@@ -197,25 +203,83 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                         decoration: BoxDecoration(
                           color: const Color(0xFF120F1A),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFF2F2840)),
+                          border: Border.all(color: const Color(0xFF2B243B)),
                         ),
                       );
                     }
                     final item = s.backpack[idx];
+                    final enchant = ItemVisuals.detectEnchantment(item.name, item.description);
+                    final borderColor = _borderForItem(item, enchant);
+
                     return InkWell(
-                      onTap: () => _showItemInspectDialog(idx, item),
+                      onTap: () => _showItemInspectDialog(idx, item, enchant),
                       borderRadius: BorderRadius.circular(4),
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF241E33),
+                          color: enchant != null
+                              ? enchant.glowColor.withValues(alpha: 0.14)
+                              : const Color(0xFF241E33),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: _borderForItem(item), width: 1.5),
+                          border: Border.all(
+                            color: borderColor,
+                            width: enchant != null ? 2.0 : 1.3,
+                          ),
+                          boxShadow: enchant != null
+                              ? [
+                                  BoxShadow(
+                                    color: enchant.glowColor.withValues(alpha: 0.35),
+                                    blurRadius: 6,
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            _pixelImg(_assetForItem(item), size: 32),
+                            _pixelImg(
+                              ItemVisuals.itemAsset(item),
+                              size: 30,
+                              enchant: enchant,
+                            ),
+                            // Badge de Stack (x2, x10, etc.)
+                            if (item.quantity > 1)
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black87,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    'x${item.quantity}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // Indicador de encantamento no canto superior direito
+                            if (enchant != null)
+                              Positioned(
+                                right: 1,
+                                top: 1,
+                                child: Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: enchant.glowColor,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(color: enchant.glowColor, blurRadius: 4),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             if (item.sellValue != null)
                               Positioned(
                                 right: 0,
@@ -227,7 +291,7 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                                     '${item.sellValue}\$',
                                     style: const TextStyle(
                                       color: Colors.amberAccent,
-                                      fontSize: 9,
+                                      fontSize: 8,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -255,15 +319,18 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
 
   Widget _buildArmorSlot(NoteQuestGameState s, String slotId, String slotName) {
     final piece = s.equippedArmor[slotId];
+    final enchant = piece != null
+        ? ItemVisuals.detectEnchantment(piece.name, piece.special)
+        : null;
     return _buildEquipSlot(
       label: piece?.name ?? slotName,
       sub: piece != null ? '${piece.currentHp}/${piece.maxHp} PV' : 'Vazio',
-      asset: 'assets/images/ui/item_armor.png',
+      asset: ItemVisuals.armorAsset(slotId, piece?.name ?? slotName),
       occupied: piece != null,
-      borderColor: piece != null ? const Color(0xFF64B5F6) : const Color(0xFF332C44),
-      onTap: piece == null
-          ? null
-          : () => _showArmorInspectDialog(slotId, piece),
+      enchant: enchant,
+      borderColor: enchant?.glowColor ??
+          (piece != null ? const Color(0xFF64B5F6) : const Color(0xFF332C44)),
+      onTap: piece == null ? null : () => _showArmorInspectDialog(slotId, piece, enchant),
     );
   }
 
@@ -273,6 +340,7 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     required String asset,
     required bool occupied,
     required Color borderColor,
+    EnchantmentVisual? enchant,
     VoidCallback? onTap,
   }) {
     return InkWell(
@@ -281,15 +349,20 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
-          color: occupied ? const Color(0xFF251F35) : const Color(0xFF13101B),
+          color: enchant != null
+              ? enchant.glowColor.withValues(alpha: 0.14)
+              : (occupied ? const Color(0xFF251F35) : const Color(0xFF13101B)),
           borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: borderColor, width: 1.3),
+          border: Border.all(color: borderColor, width: enchant != null ? 1.8 : 1.2),
+          boxShadow: enchant != null
+              ? [BoxShadow(color: enchant.glowColor.withValues(alpha: 0.35), blurRadius: 6)]
+              : null,
         ),
         child: Row(
           children: [
             Opacity(
               opacity: occupied ? 1.0 : 0.25,
-              child: _pixelImg(asset, size: 22),
+              child: _pixelImg(asset, size: 24, enchant: enchant),
             ),
             const SizedBox(width: 5),
             Expanded(
@@ -302,7 +375,9 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: occupied ? Colors.white : Colors.white38,
+                      color: enchant != null
+                          ? enchant.glowColor
+                          : (occupied ? Colors.white : Colors.white38),
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
@@ -325,7 +400,38 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     );
   }
 
-  void _showItemInspectDialog(int index, BackpackItem item) {
+  Widget _buildEnchantmentBox(EnchantmentVisual enchant) {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: enchant.glowColor.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: enchant.glowColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ENCANTAMENTO: ${enchant.badge}',
+            style: TextStyle(
+              color: enchant.glowColor,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            enchant.effectText,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showItemInspectDialog(int index, BackpackItem item, EnchantmentVisual? enchant) {
     final isEquip = item.weapon != null || item.armor != null;
     final isConsumable = item.kind == 'potion_hp' ||
         item.kind == 'potion_mana' ||
@@ -343,23 +449,34 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
         backgroundColor: const Color(0xFF1E192B),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: _borderForItem(item), width: 1.5),
+          side: BorderSide(color: _borderForItem(item, enchant), width: 1.8),
         ),
         title: Row(
           children: [
-            _pixelImg(_assetForItem(item), size: 26),
+            _pixelImg(ItemVisuals.itemAsset(item), size: 28, enchant: enchant),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                item.name,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
+                '${item.name}${item.quantity > 1 ? " (x${item.quantity})" : ""}',
+                style: TextStyle(
+                  color: enchant?.glowColor ?? Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
-        content: Text(
-          item.description,
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.description,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            if (enchant != null) _buildEnchantmentBox(enchant),
+          ],
         ),
         actions: [
           TextButton(
@@ -368,7 +485,7 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
               widget.state.dropBackpackItem(index);
               setState(() {});
             },
-            child: const Text('LARGAR', style: TextStyle(color: Colors.redAccent)),
+            child: const Text('LARGAR 1', style: TextStyle(color: Colors.redAccent)),
           ),
           if (isEquip || isConsumable)
             FilledButton(
@@ -384,23 +501,83 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
     );
   }
 
-  void _showArmorInspectDialog(String slotId, ArmorDef piece) {
+  void _showWeaponInspectDialog(WeaponDef weapon, EnchantmentVisual? enchant) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E192B),
-        title: Text(piece.name, style: const TextStyle(color: Colors.white)),
-        content: Text(
-          'Durabilidade: ${piece.currentHp}/${piece.maxHp} PV\n'
-          'Slot: ${piece.slot}\n'
-          '${piece.special ?? ""}',
-          style: const TextStyle(color: Colors.white70),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: enchant?.glowColor ?? const Color(0xFFFFB74D), width: 1.5),
+        ),
+        title: Row(
+          children: [
+            _pixelImg(ItemVisuals.weaponAsset(weapon.name), size: 28, enchant: enchant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                weapon.name,
+                style: TextStyle(color: enchant?.glowColor ?? Colors.amberAccent, fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Dano: ${weapon.damage}\n'
+              '${weapon.twoHanded ? "Arma de Duas Mãos (precisa de Lamparina/Luz extra).\n" : "Arma de Uma Mão.\n"}'
+              '${weapon.special ?? ""}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            if (enchant != null) _buildEnchantmentBox(enchant),
+          ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Fechar'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
+  void _showArmorInspectDialog(String slotId, ArmorDef piece, EnchantmentVisual? enchant) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E192B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: enchant?.glowColor ?? const Color(0xFF64B5F6), width: 1.5),
+        ),
+        title: Row(
+          children: [
+            _pixelImg(ItemVisuals.armorAsset(slotId, piece.name), size: 28, enchant: enchant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                piece.name,
+                style: TextStyle(color: enchant?.glowColor ?? Colors.white, fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Durabilidade: ${piece.currentHp}/${piece.maxHp} PV\n'
+              'Slot: ${piece.slot}\n'
+              '${piece.special ?? ""}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            if (enchant != null) _buildEnchantmentBox(enchant),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
@@ -409,20 +586,6 @@ class _SpdInventoryModalState extends State<SpdInventoryModal> {
             },
             child: const Text('DESEQUIPAR'),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _showMessage(String title, String body) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E192B),
-        title: Text(title, style: const TextStyle(color: Colors.amberAccent)),
-        content: Text(body, style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
         ],
       ),
     );

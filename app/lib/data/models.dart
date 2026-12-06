@@ -364,8 +364,9 @@ class BackpackItem {
   final WeaponDef? weapon;
   final ArmorDef? armor;
   final SpellDef? scrollSpell;
+  int quantity;
 
-  const BackpackItem({
+  BackpackItem({
     required this.name,
     required this.description,
     required this.kind,
@@ -373,5 +374,31 @@ class BackpackItem {
     this.weapon,
     this.armor,
     this.scrollSpell,
+    this.quantity = 1,
   });
+
+  /// Dois itens exatamente iguais podem stackar infinitamente no mesmo slot.
+  bool canStackWith(BackpackItem other) {
+    return name == other.name &&
+        kind == other.kind &&
+        description == other.description &&
+        sellValue == other.sellValue &&
+        weapon?.name == other.weapon?.name &&
+        weapon?.damage == other.weapon?.damage &&
+        armor?.name == other.armor?.name &&
+        armor?.currentHp == other.armor?.currentHp &&
+        armor?.maxHp == other.armor?.maxHp &&
+        scrollSpell?.id == other.scrollSpell?.id;
+  }
+
+  BackpackItem singleCopy() => BackpackItem(
+        name: name,
+        description: description,
+        kind: kind,
+        sellValue: sellValue,
+        weapon: weapon,
+        armor: armor,
+        scrollSpell: scrollSpell,
+        quantity: 1,
+      );
 }

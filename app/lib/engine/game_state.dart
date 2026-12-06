@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import '../data/item_visuals.dart';
 import '../data/models.dart';
 import '../data/notequest_repository.dart';
 import 'dice.dart';
@@ -174,22 +175,7 @@ class GroundDrop {
     if (keys > 0 && item == null) return 'ui/item_key.png';
     final it = item;
     if (it == null) return 'ui/item_bag.png';
-    final n = it.name.toLowerCase();
-    if (n.contains('lamparina')) return 'ui/item_lantern.png';
-    if (n.contains('chave')) return 'ui/item_master_key.png';
-    if (n.contains('coroa')) return 'ui/item_crown.png';
-    if (n.contains('fúria')) return 'ui/item_elixir_fury.png';
-    if (n.contains('sorte')) return 'ui/item_elixir_luck.png';
-    if (n.contains('jóia') || n.contains('safira') || n.contains('rubi')) {
-      return 'ui/item_gem.png';
-    }
-    return switch (it.kind) {
-      'potion_hp' || 'potion_mana' => 'ui/item_potion.png',
-      'scroll' => 'ui/item_scroll.png',
-      'weapon' => 'ui/item_sword.png',
-      'armor' => 'ui/item_armor.png',
-      _ => 'ui/item_coin.png',
-    };
+    return ItemVisuals.itemAsset(it, withPrefix: false);
   }
 }
 
@@ -216,6 +202,8 @@ enum RunStatus {
 
 /// Estado completo de uma run de NoteQuest rodando no motor estilo SPD.
 class NoteQuestGameState extends ChangeNotifier {
+  static const int maxBackpackSlots = 30; // Grade 5 colunas x 6 linhas (com stack infinito)
+
   final NoteQuestRepository repo;
   final DiceRoller dice;
   final SaveStorage storage;
@@ -360,6 +348,7 @@ class NoteQuestGameState extends ChangeNotifier {
                   'description': i.description,
                   'kind': i.kind,
                   'sellValue': i.sellValue,
+                  'quantity': i.quantity,
                 })
             .toList(),
       };
@@ -413,6 +402,7 @@ class NoteQuestGameState extends ChangeNotifier {
         description: m['description'] as String,
         kind: m['kind'] as String,
         sellValue: m['sellValue'] as int?,
+        quantity: (m['quantity'] as int?) ?? 1,
       ));
     }
 
@@ -864,27 +854,33 @@ class NoteQuestGameState extends ChangeNotifier {
         _log('Você pegou uma Chave do chão!');
         groundDrops.remove(drop);
       } else if (drop.item != null) {
-        if (backpack.length < 10) {
-          backpack.add(drop.item!);
+        final canStack = backpack.any((b) => b.canStackWith(drop.item!));
+        if (canStack || backpack.length < maxBackpackSlots) {
+          _addToBackpack(drop.item!);
           emitVfx('vfx_heal', heroPos, text: drop.item!.name, colorArgb: 0xFFFFD54F);
-          _log('Pegou do chão: ${drop.item!.name}.');
           groundDrops.remove(drop);
         } else {
-          _log('Mochila cheia (10/10)! ${drop.item!.name} permanece no chão.');
+          _log('Mochila cheia ($maxBackpackSlots/$maxBackpackSlots)! ${drop.item!.name} permanece no chão.');
         }
       }
     }
   }
 
-  /// Larga um item da mochila fisicamente no chão (estilo SPD).
+  /// Larga 1 unidade de um item da mochila fisicamente no chão (estilo SPD).
   void dropBackpackItem(int index) {
     if (index < 0 || index >= backpack.length) return;
-    final item = backpack.removeAt(index);
-    final rarity = item.kind == 'magic' || item.kind == 'wonder'
+    final slotItem = backpack[index];
+    final dropped = slotItem.singleCopy();
+    if (slotItem.quantity > 1) {
+      slotItem.quantity--;
+    } else {
+      backpack.removeAt(index);
+    }
+    final rarity = dropped.kind == 'magic' || dropped.kind == 'wonder'
         ? 'magic'
-        : (item.kind == 'potion_hp' || item.kind == 'potion_mana' ? 'potion' : 'common');
-    _spawnDrop(heroPos, item: item, rarity: rarity);
-    _log('Você largou ${item.name} no chão.');
+        : (dropped.kind == 'potion_hp' || dropped.kind == 'potion_mana' ? 'potion' : 'common');
+    _spawnDrop(heroPos, item: dropped, rarity: rarity);
+    _log('Você largou ${dropped.name} no chão.');
     _autoSave();
     notifyListeners();
   }
@@ -893,18 +889,19 @@ class NoteQuestGameState extends ChangeNotifier {
   void unequipArmor(String slot) {
     final armor = equippedArmor[slot];
     if (armor == null) return;
-    if (backpack.length >= 10) {
+    final item = BackpackItem(
+      name: armor.name,
+      description: '${armor.currentHp}/${armor.maxHp} PV (${armor.slot})${armor.special != null ? " • ${armor.special}" : ""}',
+      kind: 'armor',
+      armor: armor,
+    );
+    if (!backpack.any((b) => b.canStackWith(item)) && backpack.length >= maxBackpackSlots) {
       _log('Mochila cheia! Não é possível desequipar ${armor.name}.');
       notifyListeners();
       return;
     }
     equippedArmor.remove(slot);
-    backpack.add(BackpackItem(
-      name: armor.name,
-      description: '${armor.currentHp}/${armor.maxHp} PV (${armor.slot})',
-      kind: 'armor',
-      armor: armor,
-    ));
+    _addToBackpack(item);
     _log('Desequipou ${armor.name}.');
     _autoSave();
     notifyListeners();
@@ -1533,7 +1530,7 @@ class NoteQuestGameState extends ChangeNotifier {
     }
     if (lower.contains('poção de vida')) {
       _deliverItem(
-        const BackpackItem(
+        BackpackItem(
           name: 'Poção de Vida',
           description: 'Recupera todos os PV.',
           kind: 'potion_hp',
@@ -1545,7 +1542,7 @@ class NoteQuestGameState extends ChangeNotifier {
     }
     if (lower.contains('poção de magia') || lower.contains('poção de mana')) {
       _deliverItem(
-        const BackpackItem(
+        BackpackItem(
           name: 'Poção de Magia',
           description: 'Recupera todos os usos de Magia.',
           kind: 'potion_mana',
@@ -1684,13 +1681,30 @@ class NoteQuestGameState extends ChangeNotifier {
   }
 
   void _addToBackpack(BackpackItem item, {String rarity = 'common'}) {
-    if (backpack.length >= 10) {
+    // Stack infinito para itens exatamente iguais no mesmo slot!
+    for (final existing in backpack) {
+      if (existing.canStackWith(item)) {
+        existing.quantity += item.quantity;
+        _log('Item obtido: ${item.name} (x${existing.quantity}).');
+        return;
+      }
+    }
+    if (backpack.length >= maxBackpackSlots) {
       _spawnDrop(heroPos, item: item, rarity: rarity);
-      _log('Mochila cheia (10/10)! ${item.name} caiu no chão.');
+      _log('Mochila cheia ($maxBackpackSlots/$maxBackpackSlots)! ${item.name} caiu no chão.');
       return;
     }
     backpack.add(item);
     _log('Item obtido: ${item.name}.');
+  }
+
+  void _consumeOneFromBackpack(int index) {
+    if (index < 0 || index >= backpack.length) return;
+    if (backpack[index].quantity > 1) {
+      backpack[index].quantity--;
+    } else {
+      backpack.removeAt(index);
+    }
   }
 
   /// Ação especial: Desarmar Armadilhas na sala atual (1 tocha).
@@ -1852,44 +1866,57 @@ class NoteQuestGameState extends ChangeNotifier {
 
     if (item.kind == 'potion_hp') {
       hp = maxHp;
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
+      emitVfx('vfx_heal', heroPos, text: 'PV CHEIO', colorArgb: 0xFF66BB6A);
       _log('Você bebeu Poção de Vida e recuperou todos os PV ($hp/$maxHp)!');
     } else if (item.kind == 'potion_mana') {
       for (final s in spells) {
         s.usesRemaining = s.maxUses;
       }
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
+      emitVfx('vfx_teleport', heroPos, text: 'MANA!', colorArgb: 0xFF80DEEA);
       _log('Você bebeu Poção de Magia e recarregou todas as magias!');
     } else if (item.kind == 'scroll' && item.scrollSpell != null) {
       _addSpell(item.scrollSpell!, 1);
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
       _log('Pergaminho lido: +1 uso de ${item.scrollSpell!.name}!');
     } else if (item.weapon != null) {
       final old = equippedWeapon;
       equippedWeapon = item.weapon!;
-      backpack[index] = BackpackItem(
+      _consumeOneFromBackpack(index);
+      _addToBackpack(BackpackItem(
         name: old.name,
-        description: 'Dano ${old.damage}',
+        description: 'Dano ${old.damage}${old.special != null ? " • ${old.special}" : ""}',
         kind: 'weapon',
         weapon: old,
-      );
+      ));
       _log('Equipou ${equippedWeapon.name} (${equippedWeapon.damage}).');
     } else if (item.armor != null) {
       final a = item.armor!;
+      final prev = equippedArmor[a.slot];
       equippedArmor[a.slot] = a;
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
+      if (prev != null) {
+        _addToBackpack(BackpackItem(
+          name: prev.name,
+          description: '${prev.currentHp}/${prev.maxHp} PV (${prev.slot})${prev.special != null ? " • ${prev.special}" : ""}',
+          kind: 'armor',
+          armor: prev,
+        ));
+      }
       _log('Equipou ${a.name} (${a.currentHp} PV).');
     } else if (item.name.toLowerCase().contains('fúria')) {
       furyBonusDamage += 2;
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
       _log('Poção da Fúria: +2 de dano até o final do combate!');
     } else if (item.name.toLowerCase().contains('sorte')) {
       ignoreNextTrap = true;
-      backpack.removeAt(index);
+      _consumeOneFromBackpack(index);
       _log('Poção da Sorte: a próxima armadilha será ignorada!');
     } else {
       _log('${item.name}: ${item.description}');
     }
+    _autoSave();
     notifyListeners();
   }
 
@@ -1942,11 +1969,13 @@ class NoteQuestGameState extends ChangeNotifier {
 
   void citySellItem(int index) {
     if (index < 0 || index >= backpack.length) return;
-    final item = backpack.removeAt(index);
+    final item = backpack[index];
+    _consumeOneFromBackpack(index);
     var value = item.sellValue ?? (item.kind == 'magic' ? max(1, dice.d6() - 1) : 1);
     if (race.id == 'povo_gato') value *= 2;
     coins += value;
     _log('Cidade: vendeu ${item.name} por $value moeda(s).');
+    _autoSave();
     notifyListeners();
   }
 
