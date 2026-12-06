@@ -1,16 +1,20 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notequest_spd/data/models.dart';
 import 'package:notequest_spd/data/notequest_repository.dart';
 import 'package:notequest_spd/engine/dice.dart';
 import 'package:notequest_spd/engine/fov.dart';
 import 'package:notequest_spd/engine/game_state.dart';
 import 'package:notequest_spd/engine/grid_map.dart';
 import 'package:notequest_spd/engine/pathfinding.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late NoteQuestRepository repo;
 
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
     repo = NoteQuestRepository.fromJsonStrings(
       coreJson: File('assets/data/core_rules.json').readAsStringSync(),
       racesJson: File('assets/data/races.json').readAsStringSync(),
@@ -50,12 +54,44 @@ void main() {
     expect(path.last, target);
   });
 
-  test('NoteQuestGameState inicia run consumindo 1 tocha e gera nome de masmorra', () {
+  test('NoteQuestGameState inicia run, desarma armadilha e emite VFX', () {
     final state = NoteQuestGameState(repo: repo, dice: DiceRoller(7));
     state.startNewRun(name: 'Herói Teste');
     expect(state.torches, 9);
     expect(state.hp, greaterThan(0));
     expect(state.dungeonTitle, isNotEmpty);
     expect(state.status, RunStatus.playing);
+
+    state.disarmTrapsInRoom();
+    expect(state.torches, 8);
+    expect(state.currentMap.segmentAt(state.heroPos)?.trapDisarmed, isTrue);
+    expect(state.drainVfx(), isNotEmpty);
+  });
+
+  test('Save JSON round-trip preserva herói, moedas, tochas e mochila', () {
+    final state = NoteQuestGameState(repo: repo, dice: DiceRoller(11));
+    state.startNewRun(
+      name: 'Thorin',
+      fixedRace: repo.basicRaces.firstWhere((r) => r.id == 'anao'),
+      fixedClass: repo.basicClasses.firstWhere((c) => c.id == 'ferreiro'),
+      fixedDungeon: repo.dungeonsById['palacio'],
+    );
+    state.coins = 42;
+    state.backpack.add(const BackpackItem(
+      name: 'Poção de Vida',
+      description: 'Recupera todos os PV.',
+      kind: 'potion_hp',
+    ));
+
+    final saved = state.toSaveJson();
+    final restored = NoteQuestGameState(repo: repo, dice: DiceRoller(11));
+    restored.restoreFromSaveJson(saved);
+
+    expect(restored.heroName, 'Thorin');
+    expect(restored.race.id, 'anao');
+    expect(restored.heroClass.id, 'ferreiro');
+    expect(restored.dungeon.id, 'palacio');
+    expect(restored.coins, 42);
+    expect(restored.backpack.length, 1);
   });
 }

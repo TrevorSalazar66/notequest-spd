@@ -6,8 +6,13 @@ import '../game/notequest_flame_game.dart';
 
 class GameScreen extends StatefulWidget {
   final NoteQuestGameState state;
+  final VoidCallback? onReturnToMenu;
 
-  const GameScreen({super.key, required this.state});
+  const GameScreen({
+    super.key,
+    required this.state,
+    this.onReturnToMenu,
+  });
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -91,6 +96,21 @@ class _GameScreenState extends State<GameScreen> {
                 left: 8,
                 right: 8,
                 child: _buildTopHud(s),
+              ),
+
+              // Controles de Zoom (+ / - / Centralizar) estilo SPD
+              Positioned(
+                top: 96,
+                right: 10,
+                child: Column(
+                  children: [
+                    _zoomBtn(Icons.add, () => _flameGame.adjustZoom(0.15)),
+                    const SizedBox(height: 4),
+                    _zoomBtn(Icons.remove, () => _flameGame.adjustZoom(-0.15)),
+                    const SizedBox(height: 4),
+                    _zoomBtn(Icons.my_location, _flameGame.recenterCamera),
+                  ],
+                ),
               ),
 
               // Log recente + Barra de Ações Inferior
@@ -268,8 +288,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _buildActionBar(NoteQuestGameState s) {
+    final secretHint = s.currentRoomCanHaveSecret;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xF0181421),
         borderRadius: BorderRadius.circular(6),
@@ -278,29 +299,80 @@ class _GameScreenState extends State<GameScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _actionPixelBtn('assets/images/ui/item_torch.png', 'Secreta', () => s.searchSecretPassage()),
+          _actionPixelBtn(
+            'assets/images/ui/item_torch.png',
+            'Secreta',
+            () => s.searchSecretPassage(),
+            highlight: secretHint,
+          ),
+          _actionPixelBtn(
+            'assets/images/vfx/trap_blade.png',
+            'Desarmar',
+            () => s.disarmTrapsInRoom(),
+          ),
           _actionIconBtn(Icons.visibility_off, 'Furtivo', () => s.attemptStealth()),
           _actionPixelBtn('assets/images/ui/item_scroll.png', 'Magias', () => _showSpellsDialog(s)),
           _actionPixelBtn('assets/images/ui/item_bag.png', 'Mochila', () => _showBackpackDialog(s)),
           _actionPixelBtn('assets/images/ui/item_coin.png', 'Cidade', () => s.travelToCity()),
-          _actionIconBtn(Icons.refresh, 'Nova Run', () => s.startNewRun()),
+          _actionIconBtn(
+            Icons.home,
+            'Menu',
+            () => widget.onReturnToMenu != null ? widget.onReturnToMenu!() : s.startNewRun(),
+          ),
         ],
       ),
     );
   }
 
-  Widget _actionPixelBtn(String assetPath, String label, VoidCallback onTap) {
+  Widget _zoomBtn(IconData icon, VoidCallback onTap) {
+    return Material(
+      color: const Color(0xCC181421),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: Color(0xFF4B4060)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, size: 18, color: Colors.white70),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionPixelBtn(
+    String assetPath,
+    String label,
+    VoidCallback onTap, {
+    bool highlight = false,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: highlight
+            ? BoxDecoration(
+                color: const Color(0x33FFCA28),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.amberAccent),
+              )
+            : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _pixelIcon(assetPath, size: 22),
+            _pixelIcon(assetPath, size: 20),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(
+              label,
+              style: TextStyle(
+                color: highlight ? Colors.amberAccent : Colors.white70,
+                fontSize: 10,
+                fontWeight: highlight ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
           ],
         ),
       ),
@@ -502,7 +574,13 @@ class _GameScreenState extends State<GameScreen> {
               ],
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => s.startNewRun(),
+                onPressed: () {
+                  if (widget.onReturnToMenu != null) {
+                    widget.onReturnToMenu!();
+                  } else {
+                    s.startNewRun();
+                  }
+                },
                 child: const Text('Criar Novo Aventureiro'),
               ),
             ],

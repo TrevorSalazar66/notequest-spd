@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'data/notequest_repository.dart';
 import 'engine/game_state.dart';
+import 'ui/creation_screen.dart';
 import 'ui/game_screen.dart';
 
 void main() {
@@ -37,6 +38,7 @@ class _BootstrapScreen extends StatefulWidget {
 class _BootstrapScreenState extends State<_BootstrapScreen> {
   NoteQuestGameState? _state;
   String? _error;
+  bool _inGame = false;
 
   @override
   void initState() {
@@ -48,7 +50,7 @@ class _BootstrapScreenState extends State<_BootstrapScreen> {
     try {
       final repo = await NoteQuestRepository.loadFromAssets();
       final state = NoteQuestGameState(repo: repo);
-      state.startNewRun();
+      await state.loadPersistentMeta();
       if (mounted) {
         setState(() => _state = state);
       }
@@ -86,6 +88,15 @@ class _BootstrapScreenState extends State<_BootstrapScreen> {
         ),
       );
     }
-    return GameScreen(state: _state!);
+    if (!_inGame) {
+      return CreationScreen(
+        state: _state!,
+        onEnterDungeon: () => setState(() => _inGame = true),
+      );
+    }
+    return GameScreen(
+      state: _state!,
+      onReturnToMenu: () => setState(() => _inGame = false),
+    );
   }
 }

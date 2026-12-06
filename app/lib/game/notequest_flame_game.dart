@@ -41,6 +41,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   final List<_ActiveVfx> _activeVfx = [];
   late Sprite _chestSprite;
   late Sprite _chestOpenedSprite;
+  late Sprite _corpseBagSprite;
 
   static final Paint _pixelPaint = Paint()..filterQuality = FilterQuality.none;
   static final Paint _exploredPaint = Paint()
@@ -198,10 +199,20 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       ];
     }
 
-    // 4. Baús 16x16
+    // 4. Baús & Mochila de Cadáver 16x16
     _chestSprite = Sprite(await images.load('ui/item_chest.png'));
     _chestOpenedSprite = Sprite(await images.load('ui/item_chest_opened.png'));
+    _corpseBagSprite = Sprite(await images.load('ui/item_bag.png'));
     _assetsLoaded = true;
+  }
+
+  void adjustZoom(double delta) {
+    zoom = (zoom + delta).clamp(0.65, 1.85);
+  }
+
+  void recenterCamera() {
+    _panOffset = Vector2.zero();
+    _snapCameraToHero();
   }
 
   String _biomeForDungeon(String dungeonId) {
@@ -453,6 +464,21 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
           _chestOpenedSprite.render(canvas, position: pos, size: tileVec, overridePaint: paint);
         }
       }
+    }
+
+    // 1.5 Cadáveres/mochilas de personagens anteriores neste andar
+    for (final c in state.corpsesOnCurrentFloor) {
+      if (!map.inBounds(c.pos)) continue;
+      if (map.visibility[c.pos.y][c.pos.x] == VisibilityState.unseen) continue;
+      final paint = map.visibility[c.pos.y][c.pos.x] == VisibilityState.visible
+          ? _pixelPaint
+          : _exploredPaint;
+      _corpseBagSprite.render(
+        canvas,
+        position: Vector2(c.pos.x * tileSize, c.pos.y * tileSize),
+        size: tileVec,
+        overridePaint: paint,
+      );
     }
 
     // 2. Monstros visíveis

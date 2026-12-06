@@ -6,6 +6,7 @@ import 'dice.dart';
 import 'fov.dart';
 import 'grid_map.dart';
 import 'pathfinding.dart';
+import 'save_storage.dart';
 
 class MonsterEntity {
   final int id;
@@ -65,6 +66,83 @@ class CemeteryEntry {
     required this.dungeonName,
     required this.causeOfDeath,
   });
+
+  Map<String, dynamic> toJson() => {
+        'heroName': heroName,
+        'raceAndClass': raceAndClass,
+        'dungeonName': dungeonName,
+        'causeOfDeath': causeOfDeath,
+      };
+
+  factory CemeteryEntry.fromJson(Map<String, dynamic> j) => CemeteryEntry(
+        heroName: j['heroName'] as String,
+        raceAndClass: j['raceAndClass'] as String,
+        dungeonName: j['dungeonName'] as String,
+        causeOfDeath: j['causeOfDeath'] as String,
+      );
+}
+
+class CorpseDrop {
+  final String heroName;
+  final String dungeonId;
+  final int depth;
+  final GridPoint pos;
+  final int coins;
+  final WeaponDef weapon;
+  final List<BackpackItem> items;
+
+  const CorpseDrop({
+    required this.heroName,
+    required this.dungeonId,
+    required this.depth,
+    required this.pos,
+    required this.coins,
+    required this.weapon,
+    required this.items,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'heroName': heroName,
+        'dungeonId': dungeonId,
+        'depth': depth,
+        'x': pos.x,
+        'y': pos.y,
+        'coins': coins,
+        'weapon': {
+          'name': weapon.name,
+          'damage': weapon.damage,
+          'two_handed': weapon.twoHanded,
+          'special': weapon.special,
+        },
+        'items': items
+            .map((i) => {
+                  'name': i.name,
+                  'description': i.description,
+                  'kind': i.kind,
+                  'sellValue': i.sellValue,
+                })
+            .toList(),
+      };
+
+  factory CorpseDrop.fromJson(Map<String, dynamic> j) => CorpseDrop(
+        heroName: j['heroName'] as String,
+        dungeonId: j['dungeonId'] as String,
+        depth: j['depth'] as int,
+        pos: GridPoint(j['x'] as int, j['y'] as int),
+        coins: j['coins'] as int,
+        weapon: WeaponDef.fromJson(j['weapon'] as Map<String, dynamic>),
+        items: (j['items'] as List<dynamic>)
+            .map((e) {
+              final m = e as Map<String, dynamic>;
+              return BackpackItem(
+                name: m['name'] as String,
+                description: m['description'] as String,
+                kind: m['kind'] as String,
+                sellValue: m['sellValue'] as int?,
+              );
+            })
+            .toList(),
+      );
 }
 
 class PendingDoorChoice {
@@ -99,7 +177,11 @@ enum RunStatus {
 class NoteQuestGameState extends ChangeNotifier {
   final NoteQuestRepository repo;
   final DiceRoller dice;
+  final SaveStorage storage;
   final Random _rng = Random();
+
+  bool hasSavedRun = false;
+  final List<CorpseDrop> corpses = [];
 
   // Herói
   late String heroName;
@@ -168,7 +250,171 @@ class NoteQuestGameState extends ChangeNotifier {
   NoteQuestGameState({
     required this.repo,
     DiceRoller? dice,
-  }) : dice = dice ?? DiceRoller();
+    SaveStorage? storage,
+  })  : dice = dice ?? DiceRoller(),
+        storage = storage ?? SaveStorage();
+
+  Future<void> loadPersistentMeta() async {
+    final savedCemetery = await storage.loadCemetery();
+    cemetery
+      ..clear()
+      ..addAll(savedCemetery.map(CemeteryEntry.fromJson));
+
+    final savedCorpses = await storage.loadCorpses();
+    corpses
+      ..clear()
+      ..addAll(savedCorpses.map(CorpseDrop.fromJson));
+
+    final active = await storage.loadActiveRun();
+    hasSavedRun = active != null;
+    notifyListeners();
+  }
+
+  Future<bool> resumeSavedRun() async {
+    final data = await storage.loadActiveRun();
+    if (data == null) return false;
+    restoreFromSaveJson(data);
+    notifyListeners();
+    return true;
+  }
+
+  Map<String, dynamic> toSaveJson() => {
+        'heroName': heroName,
+        'raceId': race.id,
+        'classId': heroClass.id,
+        'dungeonId': dungeon.id,
+        'dungeonTitle': dungeonTitle,
+        'currentDepth': currentDepth,
+        'maxHp': maxHp,
+        'hp': hp,
+        'torches': torches,
+        'coins': coins,
+        'keys': keys,
+        'hasMasterKey': hasMasterKey,
+        'hasLantern': hasLantern,
+        'armsLost': armsLost,
+        'status': status.name,
+        'weapon': {
+          'name': equippedWeapon.name,
+          'damage': equippedWeapon.damage,
+          'two_handed': equippedWeapon.twoHanded,
+          'special': equippedWeapon.special,
+        },
+        'spells': spells
+            .map((s) => {
+                  'id': s.spell.id,
+                  'uses': s.usesRemaining,
+                  'maxUses': s.maxUses,
+                })
+            .toList(),
+        'backpack': backpack
+            .map((i) => {
+                  'name': i.name,
+                  'description': i.description,
+                  'kind': i.kind,
+                  'sellValue': i.sellValue,
+                })
+            .toList(),
+      };
+
+  void restoreFromSaveJson(Map<String, dynamic> data) {
+    final r = repo.basicRaces.firstWhere(
+      (x) => x.id == data['raceId'],
+      orElse: () => repo.basicRaces[5],
+    );
+    final c = repo.basicClasses.firstWhere(
+      (x) => x.id == data['classId'],
+      orElse: () => repo.basicClasses[5],
+    );
+    final d = repo.dungeonsById[data['dungeonId']] ?? repo.basicDungeons.first;
+
+    heroName = (data['heroName'] as String?) ?? 'Aventureiro';
+    race = r;
+    heroClass = c;
+    dungeon = d;
+    dungeonTitle = (data['dungeonTitle'] as String?) ?? d.name;
+    maxHp = (data['maxHp'] as int?) ?? (r.hp + c.hpBonus);
+    hp = (data['hp'] as int?) ?? maxHp;
+    torches = (data['torches'] as int?) ?? 10;
+    coins = (data['coins'] as int?) ?? 0;
+    keys = (data['keys'] as int?) ?? 0;
+    hasMasterKey = (data['hasMasterKey'] as bool?) ?? false;
+    hasLantern = (data['hasLantern'] as bool?) ?? false;
+    armsLost = (data['armsLost'] as int?) ?? 0;
+    equippedWeapon = data['weapon'] != null
+        ? WeaponDef.fromJson(data['weapon'] as Map<String, dynamic>)
+        : c.startingWeapon;
+
+    spells.clear();
+    for (final raw in (data['spells'] as List<dynamic>? ?? const [])) {
+      final m = raw as Map<String, dynamic>;
+      final def = repo.spellById(m['id'] as String);
+      if (def != null) {
+        spells.add(SpellSlot(
+          spell: def,
+          usesRemaining: m['uses'] as int,
+          maxUses: m['maxUses'] as int,
+        ));
+      }
+    }
+
+    backpack.clear();
+    for (final raw in (data['backpack'] as List<dynamic>? ?? const [])) {
+      final m = raw as Map<String, dynamic>;
+      backpack.add(BackpackItem(
+        name: m['name'] as String,
+        description: m['description'] as String,
+        kind: m['kind'] as String,
+        sellValue: m['sellValue'] as int?,
+      ));
+    }
+
+    status = data['status'] == RunStatus.inCity.name
+        ? RunStatus.inCity
+        : RunStatus.playing;
+    pendingDoorChoice = null;
+    causeOfDeath = null;
+    combatLog.clear();
+    floors.clear();
+    monsters.clear();
+    _enterFloor((data['currentDepth'] as int?) ?? 1);
+    _log('Run restaurada! Bem-vindo de volta a $dungeonTitle (Nível $currentDepth).');
+  }
+
+  void _autoSave() {
+    if (status == RunStatus.playing || status == RunStatus.inCity) {
+      hasSavedRun = true;
+      storage.saveActiveRun(toSaveJson());
+    } else {
+      hasSavedRun = false;
+      storage.clearActiveRun();
+    }
+    storage.saveCemetery(cemetery.map((e) => e.toJson()).toList());
+    storage.saveCorpses(corpses.map((e) => e.toJson()).toList());
+  }
+
+  bool get currentRoomCanHaveSecret {
+    final seg = currentMap.segmentAt(heroPos);
+    return seg != null && seg.canHaveSecret && !seg.secretSearched;
+  }
+
+  List<CorpseDrop> get corpsesOnCurrentFloor => corpses
+      .where((c) => c.dungeonId == dungeon.id && c.depth == currentDepth)
+      .toList();
+
+  bool _hasPassiveNamed(String keyword) {
+    final kw = keyword.toLowerCase();
+    if (equippedWeapon.name.toLowerCase().contains(kw)) return true;
+    for (final a in equippedArmor.values) {
+      if (a.name.toLowerCase().contains(kw)) return true;
+    }
+    for (final b in backpack) {
+      if (b.name.toLowerCase().contains(kw) || b.description.toLowerCase().contains(kw)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   int get totalArmorHp =>
       equippedArmor.values.fold<int>(0, (acc, a) => acc + a.currentHp);
@@ -237,6 +483,7 @@ class NoteQuestGameState extends ChangeNotifier {
     _consumeTorch('Você acende uma tocha ao entrar em $dungeonTitle.');
     _log('${race.name} ${heroClass.name} (PV: $hp, Arma: ${equippedWeapon.name} ${equippedWeapon.damage}).');
     _log(dungeon.intro);
+    _autoSave();
     notifyListeners();
   }
 
@@ -433,9 +680,28 @@ class NoteQuestGameState extends ChangeNotifier {
       _openChest(heroPos);
     }
 
+    // Verifica se há cadáver de personagem anterior nesta posição
+    _checkCorpsePickup();
+
     if (hasActiveCombat && !stealthActive) {
       _monstersTurn();
     }
+    _autoSave();
+  }
+
+  void _checkCorpsePickup() {
+    final idx = corpses.indexWhere(
+      (c) => c.dungeonId == dungeon.id && c.depth == currentDepth && c.pos == heroPos,
+    );
+    if (idx == -1) return;
+    final corpse = corpses.removeAt(idx);
+    coins += corpse.coins;
+    for (final item in corpse.items) {
+      _addToBackpack(item);
+    }
+    emitVfx('vfx_heal', heroPos, text: 'LOOT!', colorArgb: 0xFFFFCA28);
+    _log('Você encontrou o cadáver de ${corpse.heroName}! Recuperou ${corpse.coins} moedas e ${corpse.items.length} item(ns).');
+    _autoSave();
   }
 
   void _interactWithDoor(GridPoint doorPos) {
@@ -655,14 +921,33 @@ class NoteQuestGameState extends ChangeNotifier {
       dmg += 2;
     }
 
+    // Efeitos de Itens Mágicos / Maravilhas
+    if (_hasPassiveNamed('destruição')) dmg += 2;
+    if (_hasPassiveNamed('da força')) dmg += 1;
+    if (_hasPassiveNamed('guerra') && target.name.toLowerCase().contains('anjo')) {
+      dmg += 2;
+    }
+    if (_hasPassiveNamed('matador de dragões') &&
+        target.name.toLowerCase().contains('dragão')) {
+      dmg *= 2;
+    }
+
+    // Arma Vorpal (6 no dado = mata na hora!)
+    if (_hasPassiveNamed('vorpal') && roll.rawDie == 6) {
+      dmg = target.hp;
+      _log('VORPAL! Golpe fatal instantâneo em ${target.name}!');
+    }
+
     // Traço: Ponto Fraco (6 no dado = dobro de dano)
     if (target.hasTrait('Ponto Fraco') && roll.rawDie == 6) {
       dmg *= 2;
       _log('CRÍTICO! Ponto Fraco de ${target.name}: dano dobrado!');
     }
 
-    // Traço: Intangível (ignora dano par)
-    if (target.hasTrait('Intangível') && dmg.isEven) {
+    // Traço: Intangível (ignora dano par — exceto Remo do Barqueiro)
+    if (target.hasTrait('Intangível') &&
+        dmg.isEven &&
+        !_hasPassiveNamed('remo do barqueiro')) {
       _log('${target.name} é Intangível e ignora o dano par ($dmg)!');
       dmg = 0;
     }
@@ -674,6 +959,10 @@ class NoteQuestGameState extends ChangeNotifier {
     }
 
     target.hp -= dmg;
+    if (_hasPassiveNamed('vampírica') && dmg > 0) {
+      hp = min(maxHp, hp + 1);
+      emitVfx('vfx_heal', heroPos, text: '+1', colorArgb: 0xFF66BB6A);
+    }
     emitVfx(
       'vfx_slash',
       target.pos,
@@ -748,15 +1037,22 @@ class NoteQuestGameState extends ChangeNotifier {
       _log('${m.name} regenera 6 PV (agora ${m.hp}/${m.maxHp})!');
     }
     if (m.hasTrait('Paralisar')) {
-      final turns = dice.d6();
-      paralyzedTurns += turns;
-      _log('${m.name} te paralisa por $turns turno(s)!');
+      if (_hasPassiveNamed('rainha aranha')) {
+        _log('Armadura da Rainha Aranha: você ignora o efeito Paralisar!');
+      } else {
+        final turns = dice.d6();
+        paralyzedTurns += turns;
+        emitVfx('vfx_ice', heroPos, text: 'PARALISADO', colorArgb: 0xFF80DEEA);
+        _log('${m.name} te paralisa por $turns turno(s)!');
+      }
     }
   }
 
   void _handleMonsterDefeated(MonsterEntity m) {
-    // Traço: Morto-Vivo (1d6 == 1 volta com 1 PV)
-    if (m.hasTrait('Morto-Vivo') && dice.d6() == 1) {
+    // Traço: Morto-Vivo (1d6 == 1 volta com 1 PV — ignorado por Amuleto dos Mortos)
+    if (m.hasTrait('Morto-Vivo') &&
+        !_hasPassiveNamed('amuleto dos mortos') &&
+        dice.d6() == 1) {
       m.hp = 1;
       _log('${m.name} (Morto-Vivo) se ergue novamente com 1 PV!');
       return;
@@ -817,8 +1113,13 @@ class NoteQuestGameState extends ChangeNotifier {
       if (m.pos.chebyshevTo(heroPos) <= 1) {
         if (m.pendingInstantKill) {
           m.pendingInstantKill = false;
-          _killHero('Morte Súbita de ${m.name}');
-          return;
+          if (_hasPassiveNamed('dos deuses')) {
+            _log('Armadura dos Deuses: você ignora Morte Súbita!');
+          } else {
+            emitVfx('vfx_death', heroPos, text: 'MORTE!', colorArgb: 0xFFE040FB);
+            _killHero('Morte Súbita de ${m.name}');
+            return;
+          }
         }
         final dmg = m.damage + m.pendingBonusDamage;
         m.pendingBonusDamage = 0;
@@ -886,6 +1187,11 @@ class NoteQuestGameState extends ChangeNotifier {
   }
 
   void _triggerTrap() {
+    final seg = currentMap.segmentAt(heroPos);
+    if (seg != null && seg.trapDisarmed) {
+      _log('As armadilhas desta sala já foram desarmadas!');
+      return;
+    }
     if (ignoreNextTrap) {
       ignoreNextTrap = false;
       _log('Poção da Sorte: você ignorou a armadilha!');
@@ -932,9 +1238,13 @@ class NoteQuestGameState extends ChangeNotifier {
       _triggerTrap();
       return;
     }
-    final gainedCoins = max(d1, d2);
+    var gainedCoins = max(d1, d2);
+    if (_hasPassiveNamed('leprechaun')) {
+      gainedCoins *= 2;
+    }
     final treasures = min(d1, d2);
     coins += gainedCoins;
+    emitVfx('vfx_heal', pos, text: '+$gainedCoins\$', colorArgb: 0xFFFFCA28);
     _log('Baú ($d1 e $d2): +$gainedCoins moedas e $treasures Tesouro(s)!');
     for (var i = 0; i < treasures; i++) {
       _grantTreasure();
@@ -1048,6 +1358,27 @@ class NoteQuestGameState extends ChangeNotifier {
     }
     backpack.add(item);
     _log('Item obtido: ${item.name}.');
+  }
+
+  /// Ação especial: Desarmar Armadilhas na sala atual (1 tocha).
+  void disarmTrapsInRoom() {
+    if (status != RunStatus.playing) return;
+    final seg = currentMap.segmentAt(heroPos);
+    if (seg == null) return;
+    if (seg.trapDisarmed) {
+      _log('As armadilhas desta sala já estão desarmadas.');
+      notifyListeners();
+      return;
+    }
+    _consumeTorch('Você desarma as armadilhas da sala (1 tocha).');
+    if (status != RunStatus.playing) {
+      notifyListeners();
+      return;
+    }
+    seg.trapDisarmed = true;
+    emitVfx('vfx_heal', heroPos, text: 'DESARMADO', colorArgb: 0xFF81C784);
+    _autoSave();
+    notifyListeners();
   }
 
   /// Ação especial: Procurar Passagem Secreta (1 tocha).
@@ -1305,6 +1636,17 @@ class NoteQuestGameState extends ChangeNotifier {
     status = RunStatus.dead;
     causeOfDeath = reason;
     _log('VOCÊ MORREU: $reason.');
+    corpses.add(
+      CorpseDrop(
+        heroName: heroName,
+        dungeonId: dungeon.id,
+        depth: currentDepth,
+        pos: heroPos,
+        coins: coins,
+        weapon: equippedWeapon,
+        items: List<BackpackItem>.from(backpack),
+      ),
+    );
     cemetery.insert(
       0,
       CemeteryEntry(
@@ -1314,6 +1656,7 @@ class NoteQuestGameState extends ChangeNotifier {
         causeOfDeath: reason,
       ),
     );
+    _autoSave();
   }
 
   MonsterEntity? _monsterAt(GridPoint p) {
