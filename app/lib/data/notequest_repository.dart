@@ -163,6 +163,13 @@ class NoteQuestRepository {
   List<DungeonDef> get basicDungeons =>
       dungeonsById.values.where((d) => d.category == 'basica').toList();
 
+  List<DungeonDef> get allDungeons => dungeonsById.values.toList();
+
+  DungeonDef randomDungeon(Random rng) {
+    final list = allDungeons;
+    return list[rng.nextInt(list.length)];
+  }
+
   RaceDef raceBy2d6(int roll) =>
       basicRaces.firstWhere((r) => r.rollKey == roll.toString(), orElse: () => basicRaces[5]);
 

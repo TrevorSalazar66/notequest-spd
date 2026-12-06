@@ -206,4 +206,21 @@ void main() {
     expect(vorpal!.badge, 'VORPAL');
     expect(vorpal.effectText.toLowerCase(), contains('6'));
   });
+
+  test('Personagem vencedor pode continuar para outra masmorra ou ir para a Cidade', () {
+    final state = NoteQuestGameState(repo: repo, dice: DiceRoller(23));
+    state.startNewRun(name: 'Lenda');
+    state.coins = 77;
+    state.dungeonsCleared = 1;
+    state.goToCityAfterVictory();
+    expect(state.status, RunStatus.inCity);
+    expect(state.waitingForNextDungeon, isTrue);
+
+    state.continueToNextDungeon();
+    expect(state.status, RunStatus.playing);
+    expect(state.heroName, 'Lenda');
+    expect(state.coins, 77);
+    expect(state.currentDepth, 1);
+    expect(state.waitingForNextDungeon, isFalse);
+  });
 }

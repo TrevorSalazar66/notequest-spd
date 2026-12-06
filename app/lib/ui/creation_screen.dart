@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../engine/game_state.dart';
@@ -23,7 +24,8 @@ class _CreationScreenState extends State<CreationScreen> {
   late RaceDef _selectedRace;
   late ClassDef _selectedClass;
   late DungeonDef _selectedDungeon;
-  bool _showDeadlyDungeons = false;
+  bool _showDeadlyDungeons = true;
+  final Random _rng = Random();
 
   @override
   void initState() {
@@ -42,8 +44,9 @@ class _CreationScreenState extends State<CreationScreen> {
     final dice = widget.state.dice;
     _selectedRace = repo.raceBy2d6(dice.rollNd6(2));
     _selectedClass = repo.classBy2d6(dice.rollNd6(2));
-    final dId = repo.dungeonTypeByRoll[dice.d6()];
-    _selectedDungeon = repo.dungeonsById[dId] ?? repo.basicDungeons.first;
+    _selectedDungeon = _showDeadlyDungeons
+        ? repo.randomDungeon(_rng)
+        : (repo.dungeonsById[repo.dungeonTypeByRoll[dice.d6()]] ?? repo.basicDungeons.first);
   }
 
   String _spriteForRace(RaceDef r) {

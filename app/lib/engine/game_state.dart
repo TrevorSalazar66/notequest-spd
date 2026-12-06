@@ -238,6 +238,8 @@ class NoteQuestGameState extends ChangeNotifier {
   late DungeonDef dungeon;
   late String dungeonTitle;
   int currentDepth = 1;
+  int dungeonsCleared = 0;
+  bool waitingForNextDungeon = false;
   final Map<int, DungeonGridMap> floors = {};
   late DungeonGridMap currentMap;
   late GridPoint heroPos;
@@ -320,6 +322,8 @@ class NoteQuestGameState extends ChangeNotifier {
         'dungeonId': dungeon.id,
         'dungeonTitle': dungeonTitle,
         'currentDepth': currentDepth,
+        'dungeonsCleared': dungeonsCleared,
+        'waitingForNextDungeon': waitingForNextDungeon,
         'maxHp': maxHp,
         'hp': hp,
         'torches': torches,
@@ -369,6 +373,8 @@ class NoteQuestGameState extends ChangeNotifier {
     heroClass = c;
     dungeon = d;
     dungeonTitle = (data['dungeonTitle'] as String?) ?? d.name;
+    dungeonsCleared = (data['dungeonsCleared'] as int?) ?? 0;
+    waitingForNextDungeon = (data['waitingForNextDungeon'] as bool?) ?? false;
     maxHp = (data['maxHp'] as int?) ?? (r.hp + c.hpBonus);
     hp = (data['hp'] as int?) ?? maxHp;
     torches = (data['torches'] as int?) ?? 10;
@@ -499,32 +505,60 @@ class NoteQuestGameState extends ChangeNotifier {
 
     _grantStartingSpells();
 
-    // Gera nome e tipo da masmorra
-    final r1 = dice.d6();
+    // Gera nome e tipo da masmorra (sorteio inclui TODAS as 15 masmorras!)
+    dungeonsCleared = 0;
+    waitingForNextDungeon = false;
+    _enterNewDungeon(fixedDungeon: fixedDungeon, resetLog: true);
+    _log('${race.name} ${heroClass.name} (PV: $hp, Arma: ${equippedWeapon.name} ${equippedWeapon.damage}).');
+    _log(dungeon.intro);
+    _autoSave();
+    notifyListeners();
+  }
+
+  /// Continua com o MESMO personagem (mantendo PV, equipamento, magias, moedas e mochila)
+  /// entrando em uma nova masmorra sorteada dentre todas as 15 (ou escolhida).
+  void continueToNextDungeon({DungeonDef? fixedDungeon}) {
+    waitingForNextDungeon = false;
+    status = RunStatus.playing;
+    furyBonusDamage = 0;
+    paralyzedTurns = 0;
+    stealthActive = false;
+    pendingDoorChoice = null;
+    _enterNewDungeon(fixedDungeon: fixedDungeon, resetLog: false);
+    _log('Nova expedição com $heroName (Masmorras vencidas: $dungeonsCleared)!');
+    _log(dungeon.intro);
+    _autoSave();
+    notifyListeners();
+  }
+
+  /// Após vencer a masmorra, vai para a Cidade mantendo o personagem vivo e pronto
+  /// para descansar/vender/comprar antes de escolher a próxima masmorra.
+  void goToCityAfterVictory() {
+    waitingForNextDungeon = true;
+    status = RunStatus.inCity;
+    _log('Você retornou triunfante à Cidade após conquistar $dungeonTitle!');
+    _autoSave();
+    notifyListeners();
+  }
+
+  void _enterNewDungeon({DungeonDef? fixedDungeon, required bool resetLog}) {
+    if (resetLog) combatLog.clear();
     final r2 = dice.d6();
     final r3 = dice.d6();
-    dungeon = fixedDungeon ??
-        (repo.dungeonsById[repo.dungeonTypeByRoll[r1]] ?? repo.basicDungeons.first);
-    final prefix = fixedDungeon != null
-        ? dungeon.name
-        : (repo.dungeonTitlePrefixByRoll[r1] ?? dungeon.name);
+    dungeon = fixedDungeon ?? repo.randomDungeon(_rng);
     dungeonTitle =
-        '$prefix ${repo.dungeonNamePart2[r2 - 1]} ${repo.dungeonNamePart3[r3 - 1]}';
+        '${dungeon.name} ${repo.dungeonNamePart2[r2 - 1]} ${repo.dungeonNamePart3[r3 - 1]}';
 
     floors.clear();
     monsters.clear();
     groundDrops.clear();
     autoWalkPath.clear();
     pendingAutoInteractTarget = null;
+    keys = 0; // Chaves comuns não abrem portas de outra masmorra (regra do livro!)
     currentDepth = 1;
     _enterFloor(1);
 
-    // Regra básica: entrar na masmorra consome 1 tocha
     _consumeTorch('Você acende uma tocha ao entrar em $dungeonTitle.');
-    _log('${race.name} ${heroClass.name} (PV: $hp, Arma: ${equippedWeapon.name} ${equippedWeapon.damage}).');
-    _log(dungeon.intro);
-    _autoSave();
-    notifyListeners();
   }
 
   void _grantStartingSpells() {
@@ -598,7 +632,24 @@ class NoteQuestGameState extends ChangeNotifier {
   }
 
   void _spawnBoss(RoomSegment bossSeg) {
-    if (dungeon.bosses.isEmpty) return;
+    if (dungeon.bosses.isEmpty) {
+      // Fallback para masmorras com chefe procedural (ex.: Necrópole)
+      final bossHp = 24 + dice.rollNd6(2) * 3;
+      final bossDmg = 4 + (dice.d6() ~/ 2);
+      _log('SALA FINAL! Um Guardião Ancestral ($bossHp PV; Dano $bossDmg) bloqueia o altar!');
+      monsters.add(
+        MonsterEntity(
+          id: _nextMonsterId++,
+          name: 'Guardião de ${dungeon.name}',
+          maxHp: bossHp,
+          damage: bossDmg,
+          traits: const ['Morto-Vivo'],
+          pos: bossSeg.center,
+          isBoss: true,
+        ),
+      );
+      return;
+    }
     final boss = dungeon.bosses.firstWhere(
       (b) => b.roll == dice.d6(),
       orElse: () => dungeon.bosses.first,
@@ -1330,6 +1381,7 @@ class NoteQuestGameState extends ChangeNotifier {
 
     // Vitória se todos os chefes da Sala Final foram derrotados
     if (m.isBoss && aliveMonsters.where((x) => x.isBoss).isEmpty) {
+      dungeonsCleared++;
       final lootCount = dice.rollNd6(2);
       _log('VITÓRIA! Chefe derrotado! Você conquista $lootCount Tesouros!');
       for (var i = 0; i < lootCount; i++) {
@@ -1337,6 +1389,7 @@ class NoteQuestGameState extends ChangeNotifier {
       }
       furyBonusDamage = 0;
       status = RunStatus.victory;
+      _autoSave();
     } else if (!hasActiveCombat) {
       furyBonusDamage = 0;
     }
@@ -1933,8 +1986,13 @@ class NoteQuestGameState extends ChangeNotifier {
   }
 
   void returnToDungeonFromCity() {
+    if (waitingForNextDungeon) {
+      continueToNextDungeon();
+      return;
+    }
     status = RunStatus.playing;
     _consumeTorch('Você retorna à masmorra (1 tocha).');
+    _autoSave();
     notifyListeners();
   }
 

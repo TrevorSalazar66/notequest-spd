@@ -515,7 +515,11 @@ class _GameScreenState extends State<GameScreen> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: s.returnToDungeonFromCity,
-                child: const Text('Voltar à Masmorra (1 Tocha)'),
+                child: Text(
+                  s.waitingForNextDungeon
+                      ? 'Partir para Nova Masmorra Aleatória (1 Tocha)'
+                      : 'Voltar à Masmorra (1 Tocha)',
+                ),
               ),
             ],
           ),
@@ -553,12 +557,14 @@ class _GameScreenState extends State<GameScreen> {
               const SizedBox(height: 8),
               Text(
                 isVictory
-                    ? 'Você derrotou o chefe de ${s.dungeonTitle}!'
+                    ? 'Você derrotou o chefe de ${s.dungeonTitle}!\n'
+                      '${s.heroName} sobreviveu com ${s.hp}/${s.maxHp} PV e ${s.coins} moedas '
+                      '(Masmorras vencidas: ${s.dungeonsCleared}).'
                     : (s.causeOfDeath ?? 'A escuridão venceu.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white70),
               ),
-              if (s.cemetery.isNotEmpty) ...[
+              if (!isVictory && s.cemetery.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   'Cemitério de Personagens (${s.cemetery.length}):',
@@ -582,16 +588,35 @@ class _GameScreenState extends State<GameScreen> {
                     ),
               ],
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  if (widget.onReturnToMenu != null) {
-                    widget.onReturnToMenu!();
-                  } else {
-                    s.startNewRun();
-                  }
-                },
-                child: const Text('Criar Novo Aventureiro'),
-              ),
+              if (isVictory)
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: s.goToCityAfterVictory,
+                      icon: _pixelIcon('assets/images/ui/item_coin.png', size: 18),
+                      label: const Text('Ir para a Cidade'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => s.continueToNextDungeon(),
+                      icon: _pixelIcon('assets/images/ui/item_torch.png', size: 18),
+                      label: const Text('Ir direto para outra Masmorra'),
+                    ),
+                  ],
+                )
+              else
+                FilledButton(
+                  onPressed: () {
+                    if (widget.onReturnToMenu != null) {
+                      widget.onReturnToMenu!();
+                    } else {
+                      s.startNewRun();
+                    }
+                  },
+                  child: const Text('Criar Novo Aventureiro'),
+                ),
             ],
           ),
         ),
