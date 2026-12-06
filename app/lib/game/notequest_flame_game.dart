@@ -73,16 +73,43 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'hero_rogue',
       'race_elfo',
       'race_anao',
+      'race_fada',
+      'race_gnomo',
+      'race_pequenino',
+      'race_vagaloide',
+      'race_rinoceroide',
       'race_homem_gosma',
       'race_meio_dragao',
       'race_povo_gato',
+      'race_aboboroide',
+      'race_samambro',
+      'race_corvino',
+      'race_patovsky',
+      'race_pandakhan',
+      'race_sharkin',
+      'race_centauro',
+      'race_fungoide',
       'class_clerigo',
       'class_gladiador',
       'class_ferreiro',
       'class_cavaleiro',
       'mob_rat',
       'mob_gnoll',
+      'mob_orc',
       'mob_goblin',
+      'mob_ogro',
+      'mob_minotauro',
+      'mob_gargula',
+      'mob_mumia',
+      'mob_wyvern',
+      'mob_troll',
+      'mob_crocodilo',
+      'mob_escaravelho',
+      'mob_barata',
+      'mob_cadeira_viva',
+      'mob_globulo_branco',
+      'mob_bolo_mal_digerido',
+      'mob_marshminion',
       'mob_brute',
       'mob_skeleton',
       'mob_bat',
@@ -117,6 +144,10 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'boss_lich',
       'boss_alquimista',
       'boss_morte',
+      'boss_medusa',
+      'boss_dragao',
+      'boss_cao_infernal',
+      'boss_kraken',
     ];
     for (final key in entityKeys) {
       final img = await images.load('sprites/$key.png');
@@ -143,20 +174,52 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   }
 
   String _heroSpriteKey() {
-    // Prioriza sprite de raça distinta quando disponível
+    // Todas as 11 raças básicas + expandidas possuem sprite dedicado 16x16!
     switch (state.race.id) {
       case 'elfo':
         return 'race_elfo';
       case 'anao':
         return 'race_anao';
+      case 'fada':
+        return 'race_fada';
+      case 'gnomo':
+        return 'race_gnomo';
+      case 'pequenino':
+        return 'race_pequenino';
+      case 'vagaloide':
+        return 'race_vagaloide';
+      case 'rinoceroide':
+        return 'race_rinoceroide';
       case 'homem_gosma':
         return 'race_homem_gosma';
       case 'meio_dragao':
         return 'race_meio_dragao';
       case 'povo_gato':
         return 'race_povo_gato';
+      case 'aboboroide':
+        return 'race_aboboroide';
+      case 'samambro':
+        return 'race_samambro';
+      case 'corvino':
+        return 'race_corvino';
+      case 'patovsky':
+        return 'race_patovsky';
+      case 'pandakhan':
+        return 'race_pandakhan';
+      case 'sharkin':
+        return 'race_sharkin';
+      case 'centauro':
+        return 'race_centauro';
+      case 'fungoide':
+        return 'race_fungoide';
+      case 'goblin':
+        return 'mob_goblin';
+      case 'orc':
+        return 'mob_orc';
+      case 'ogro':
+        return 'mob_ogro';
     }
-    // Caso contrário usa sprite pela classe básica
+    // Humano e outros: sprite pela classe básica
     return switch (state.heroClass.id) {
       'estudante' || 'nobre' => 'hero_mage',
       'chaveiro' || 'mendigo' => 'hero_rogue',
@@ -180,10 +243,16 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       if (n.contains('lich')) return 'boss_lich';
       if (n.contains('alquimista')) return 'boss_alquimista';
       if (n.contains('morte') || n.contains('ceifador')) return 'boss_morte';
+      if (n.contains('medusa')) return 'boss_medusa';
+      if (n.contains('dragão')) return 'boss_dragao';
+      if (n.contains('cães infernais') || n.contains('cão infernal')) return 'boss_cao_infernal';
+      if (n.contains('kraken')) return 'boss_kraken';
+      if (n.contains('minotauro')) return 'mob_minotauro';
+      if (n.contains('ogro')) return 'mob_ogro';
+      if (n.contains('gárgula')) return 'mob_gargula';
       if (n.contains('aranha')) return 'mob_spider';
       if (n.contains('fantasma') || n.contains('etéreo')) return 'mob_ghost';
       if (n.contains('necromante')) return 'mob_necromancer';
-      if (n.contains('dragão')) return 'race_meio_dragao';
       if (n.contains('fogo') || n.contains('sol')) return 'mob_elemental';
       if (n.contains('escorpião')) return 'mob_scorpio';
       if (n.contains('serpente')) return 'mob_snake';
@@ -193,9 +262,11 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     }
     if (n.contains('rato')) return 'mob_rat';
     if (n.contains('goblin')) return 'mob_goblin';
-    if (n.contains('orc')) return 'mob_gnoll';
-    if (n.contains('minotauro') || n.contains('ogro')) return 'mob_brute';
-    if (n.contains('esqueleto') || n.contains('múmia')) return 'mob_skeleton';
+    if (n.contains('orc')) return 'mob_orc';
+    if (n.contains('minotauro')) return 'mob_minotauro';
+    if (n.contains('ogro')) return 'mob_ogro';
+    if (n.contains('múmia') || n.contains('mumificad')) return 'mob_mumia';
+    if (n.contains('esqueleto')) return 'mob_skeleton';
     if (n.contains('morcego')) return 'mob_bat';
     if (n.contains('aranha')) return 'mob_spider';
     if (n.contains('golem')) return 'mob_golem';
@@ -209,10 +280,20 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     if (n.contains('serpente')) return 'mob_snake';
     if (n.contains('escorpião')) return 'mob_scorpio';
     if (n.contains('sentinela')) return 'mob_sentinela';
-    if (n.contains('gárgula') || n.contains('estátua')) return 'mob_statue';
-    if (n.contains('fung')) return 'mob_fungus';
+    if (n.contains('gárgula')) return 'mob_gargula';
+    if (n.contains('estátua')) return 'mob_statue';
+    if (n.contains('fung')) return 'race_fungoide';
     if (n.contains('anjo')) return 'mob_anjo';
     if (n.contains('olho')) return 'mob_olho_flutuante';
+    if (n.contains('crocodilo')) return 'mob_crocodilo';
+    if (n.contains('escaravelho')) return 'mob_escaravelho';
+    if (n.contains('barata')) return 'mob_barata';
+    if (n.contains('wyvern')) return 'mob_wyvern';
+    if (n.contains('troll')) return 'mob_troll';
+    if (n.contains('cadeira')) return 'mob_cadeira_viva';
+    if (n.contains('glóbulo') || n.contains('globulo')) return 'mob_globulo_branco';
+    if (n.contains('bolo')) return 'mob_bolo_mal_digerido';
+    if (n.contains('marsh')) return 'mob_marshminion';
     if (n.contains('verme') || n.contains('lombriga') || n.contains('suga')) {
       return 'mob_verme';
     }
