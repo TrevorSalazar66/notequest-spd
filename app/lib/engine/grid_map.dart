@@ -28,6 +28,7 @@ enum TileType {
   wall,
   floor,
   floorSpecial,
+  water,
   pillar,
   bookshelf,
   fountain,
@@ -40,6 +41,7 @@ enum TileType {
   stairsUp,
   chest,
   chestOpened,
+  trapVisible,
   trapTriggered,
   bossAltar,
 }
@@ -119,6 +121,7 @@ class DungeonGridMap {
   final List<RoomSegment> segments = [];
   final Map<GridPoint, DoorInfo> doors = {};
   final Set<GridPoint> wallTorches = {};
+  final Set<GridPoint> usedInteractables = {};
   int _nextSegmentId = 1;
 
   DungeonGridMap({
@@ -164,12 +167,14 @@ class DungeonGridMap {
     final t = tileAt(p);
     return t == TileType.floor ||
         t == TileType.floorSpecial ||
+        t == TileType.water ||
         t == TileType.doorOpen ||
         t == TileType.doorBroken ||
         t == TileType.stairsDown ||
         t == TileType.stairsUp ||
         t == TileType.chest ||
         t == TileType.chestOpened ||
+        t == TileType.trapVisible ||
         t == TileType.trapTriggered ||
         t == TileType.bossAltar;
   }
@@ -478,6 +483,33 @@ class DungeonGridMap {
         if (!isWalkable(anchor)) {
           setTile(anchor, TileType.floor);
         }
+      }
+    }
+  }
+
+  /// Popula terreno tático estilo SPD na sala (poças de água e armadilhas visíveis no chão).
+  void addTacticalFeatures(RoomSegment seg, Random rng) {
+    if (seg.width < 4 || seg.height < 4) return;
+    // 35% chance de 1-2 poças de água táticas (conduzem Relâmpago +50%, apagam Fogo)
+    if (rng.nextInt(100) < 35) {
+      final px = seg.x + 1 + rng.nextInt(seg.width - 2);
+      final py = seg.y + 1 + rng.nextInt(seg.height - 2);
+      final p = GridPoint(px, py);
+      if (tileAt(p) == TileType.floor) {
+        setTile(p, TileType.water);
+        final p2 = GridPoint(px + 1, py);
+        if (seg.contains(p2) && tileAt(p2) == TileType.floor) {
+          setTile(p2, TileType.water);
+        }
+      }
+    }
+    // 35% chance de armadilha visível no chão (pode desviar, desarmar ou atrair monstros!)
+    if (rng.nextInt(100) < 35) {
+      final tx = seg.x + 1 + rng.nextInt(seg.width - 2);
+      final ty = seg.y + 1 + rng.nextInt(seg.height - 2);
+      final tp = GridPoint(tx, ty);
+      if (tileAt(tp) == TileType.floor) {
+        setTile(tp, TileType.trapVisible);
       }
     }
   }

@@ -130,6 +130,7 @@ class _GameScreenState extends State<GameScreen> {
               ),
 
               if (s.pendingDoorChoice != null) _buildLockedDoorOverlay(s),
+              if (s.pendingRoomEvent != null) _buildRoomEventOverlay(s),
               if (s.status == RunStatus.inCity) _buildCityOverlay(s),
               if (s.status == RunStatus.dead || s.status == RunStatus.victory)
                 _buildEndOverlay(s),
@@ -401,6 +402,78 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(height: 2),
             Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoomEventOverlay(NoteQuestGameState s) {
+    final ev = s.pendingRoomEvent!;
+    return Container(
+      color: Colors.black54,
+      alignment: Alignment.center,
+      child: Card(
+        color: const Color(0xFF1F1A2C),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFF7B68A0), width: 1.5),
+        ),
+        margin: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _pixelIcon(ev.iconAsset, size: 28),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        ev.title,
+                        style: const TextStyle(
+                          color: Colors.amberAccent,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  ev.description,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: ev.choices
+                      .map(
+                        (c) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: c.id == 'leave'
+                              ? OutlinedButton(
+                                  onPressed: () => s.resolveRoomEvent(c.id),
+                                  child: Text(c.label),
+                                )
+                              : FilledButton(
+                                  onPressed: c.enabled
+                                      ? () => s.resolveRoomEvent(c.id)
+                                      : null,
+                                  child: Text(c.label),
+                                ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

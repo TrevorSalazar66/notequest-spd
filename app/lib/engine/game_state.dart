@@ -22,6 +22,7 @@ class MonsterEntity {
   int pendingBonusDamage;
   bool pendingInstantKill;
   bool alerted;
+  bool asleep;
 
   MonsterEntity({
     required this.id,
@@ -35,9 +36,22 @@ class MonsterEntity {
     this.pendingBonusDamage = 0,
     this.pendingInstantKill = false,
     this.alerted = true,
+    this.asleep = false,
   }) : hp = maxHp;
 
   bool get isAlive => hp > 0;
+
+  bool get isRanged {
+    final n = name.toLowerCase();
+    return n.contains('cultista') ||
+        n.contains('anjo sentinela') ||
+        n.contains('olho') ||
+        n.contains('necromante') ||
+        n.contains('lich') ||
+        n.contains('xamã');
+  }
+
+  bool get isCoward => !isBoss && name.toLowerCase().contains('goblin');
 
   bool hasTrait(String traitName) =>
       traits.any((t) => t.toLowerCase() == traitName.toLowerCase());
@@ -153,6 +167,36 @@ class PendingDoorChoice {
   const PendingDoorChoice({required this.door, required this.message});
 }
 
+class RoomEventChoice {
+  final String id;
+  final String label;
+  final bool enabled;
+
+  const RoomEventChoice({
+    required this.id,
+    required this.label,
+    this.enabled = true,
+  });
+}
+
+class PendingRoomEvent {
+  final String eventType; // fountain, pedestal, goblin_merchant, wounded_hero, mimic_chest, shrine
+  final String title;
+  final String description;
+  final String iconAsset;
+  final GridPoint? tilePos;
+  final List<RoomEventChoice> choices;
+
+  const PendingRoomEvent({
+    required this.eventType,
+    required this.title,
+    required this.description,
+    required this.iconAsset,
+    this.tilePos,
+    required this.choices,
+  });
+}
+
 class GroundDrop {
   final int id;
   final GridPoint pos;
@@ -226,6 +270,7 @@ class NoteQuestGameState extends ChangeNotifier {
   int armsLost = 0;
   int paralyzedTurns = 0;
   int furyBonusDamage = 0;
+  int permanentDamageBonus = 0;
   bool stealthActive = false;
   bool ignoreNextTrap = false;
 
@@ -257,6 +302,7 @@ class NoteQuestGameState extends ChangeNotifier {
   RunStatus status = RunStatus.playing;
   String? causeOfDeath;
   PendingDoorChoice? pendingDoorChoice;
+  PendingRoomEvent? pendingRoomEvent;
   final List<String> combatLog = [];
   final List<CemeteryEntry> cemetery = [];
   final List<VisualEffectEvent> pendingVfx = [];
@@ -468,6 +514,7 @@ class NoteQuestGameState extends ChangeNotifier {
   bool get hasActiveCombat => aliveMonsters.any(
         (m) =>
             m.alerted &&
+            !m.asleep &&
             currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible,
       );
 
@@ -492,6 +539,7 @@ class NoteQuestGameState extends ChangeNotifier {
     armsLost = 0;
     paralyzedTurns = 0;
     furyBonusDamage = 0;
+    permanentDamageBonus = 0;
     stealthActive = false;
     ignoreNextTrap = false;
     equippedWeapon = heroClass.startingWeapon;
@@ -500,6 +548,7 @@ class NoteQuestGameState extends ChangeNotifier {
     backpack.clear();
     combatLog.clear();
     pendingDoorChoice = null;
+    pendingRoomEvent = null;
     causeOfDeath = null;
     status = RunStatus.playing;
 
@@ -686,7 +735,7 @@ class NoteQuestGameState extends ChangeNotifier {
   /// Avança 1 passo da fila de auto-walk (chamado pelo loop do Flame a cada ~0.10s).
   /// Para automaticamente se aparecer inimigo visível, porta trancada, armadilha ou morte.
   void tickAutoWalk() {
-    if (status != RunStatus.playing || pendingDoorChoice != null) {
+    if (status != RunStatus.playing || pendingDoorChoice != null || pendingRoomEvent != null) {
       cancelAutoWalk();
       return;
     }
@@ -712,6 +761,14 @@ class NoteQuestGameState extends ChangeNotifier {
     if (nextTile == TileType.doorUnchecked || nextTile == TileType.doorLocked) {
       cancelAutoWalk();
       _interactWithDoor(next);
+      notifyListeners();
+      return;
+    }
+
+    // Para antes de pisar em armadilha visível no chão durante auto-walk!
+    if (nextTile == TileType.trapVisible) {
+      cancelAutoWalk();
+      _log('Você avista uma armadilha no chão e para a tempo! Desvie, desarme ou atraia monstros para ela.');
       notifyListeners();
       return;
     }
@@ -752,7 +809,7 @@ class NoteQuestGameState extends ChangeNotifier {
   /// - Tocar em inimigo adjacente -> ataca
   /// - Tocar em tile/porta/baú/escada distante -> calcula melhor caminho A* e caminha automaticamente!
   void handleTileTap(GridPoint target) {
-    if (status != RunStatus.playing || pendingDoorChoice != null) return;
+    if (status != RunStatus.playing || pendingDoorChoice != null || pendingRoomEvent != null) return;
     if (!currentMap.inBounds(target)) return;
 
     // Se já estava andando automaticamente e o usuário clicou de novo, recalcula ou interrompe
@@ -792,6 +849,16 @@ class NoteQuestGameState extends ChangeNotifier {
     // 3. Se tocou em baú adjacente ou sob os pés -> abrir baú
     if (tile == TileType.chest && heroPos.chebyshevTo(target) <= 1) {
       _openChest(target);
+      notifyListeners();
+      return;
+    }
+
+    // 3.5 Se tocou em mobília interativa adjacente (Fonte, Estante, Pedestal/Altar)
+    if ((tile == TileType.fountain ||
+            tile == TileType.bookshelf ||
+            tile == TileType.pedestal) &&
+        heroPos.chebyshevTo(target) <= 1) {
+      _interactWithFurniture(target, tile);
       notifyListeners();
       return;
     }
@@ -859,6 +926,20 @@ class NoteQuestGameState extends ChangeNotifier {
     final tile = currentMap.tileAt(heroPos);
     if (tile == TileType.chest) {
       _openChest(heroPos);
+    } else if (tile == TileType.trapVisible) {
+      currentMap.setTile(heroPos, TileType.trapTriggered);
+      _log('Você pisou na armadilha!');
+      _triggerTrap();
+    }
+
+    // Acorda monstros dormindo a até 2 tiles se não estiver furtivo
+    if (!stealthActive) {
+      for (final m in aliveMonsters) {
+        if (m.asleep && m.pos.chebyshevTo(heroPos) <= 2) {
+          m.asleep = false;
+          _log('${m.name} acordou com os seus passos!');
+        }
+      }
     }
 
     // Verifica se há cadáver ou drops físicos nesta posição
@@ -1082,10 +1163,14 @@ class NoteQuestGameState extends ChangeNotifier {
         if (preset != null) {
           currentMap.applyPresetLayout(newSeg, preset, door.direction);
         }
+        currentMap.addTacticalFeatures(newSeg, _rng);
       }
 
       if (newSeg != null && newSeg.kind == SegmentKind.room) {
         _populateRoom(newSeg, loud: loud);
+        if (!hasActiveCombat && _rng.nextInt(100) < 22) {
+          _triggerRandomRoomMiniEvent(newSeg);
+        }
       }
     }
 
@@ -1160,6 +1245,7 @@ class NoteQuestGameState extends ChangeNotifier {
 
     for (var i = 0; i < count; i++) {
       final spawnPos = _findFreeTileInRoom(room);
+      final startsAsleep = !loud && _rng.nextInt(100) < 35;
       monsters.add(
         MonsterEntity(
           id: _nextMonsterId++,
@@ -1169,6 +1255,7 @@ class NoteQuestGameState extends ChangeNotifier {
           traits: template.traits,
           pos: spawnPos,
           alerted: true,
+          asleep: startsAsleep,
         ),
       );
     }
@@ -1212,7 +1299,19 @@ class NoteQuestGameState extends ChangeNotifier {
     }
 
     final roll = dice.evalDetailed(damageExpr);
-    var dmg = roll.total + furyBonusDamage;
+    var dmg = roll.total + furyBonusDamage + permanentDamageBonus;
+
+    // Ataque Surpresa estilo SPD (inimigo passando pela porta ou dormindo!)
+    final targetTile = currentMap.tileAt(target.pos);
+    final isSurprise = target.asleep ||
+        targetTile == TileType.doorOpen ||
+        targetTile == TileType.doorBroken;
+    if (isSurprise) {
+      target.asleep = false;
+      dmg += 2;
+      emitVfx('vfx_lightning', target.pos, text: 'SURPRESA +2!', colorArgb: 0xFFFFCA28);
+      _log('ATAQUE SURPRESA em ${target.name} (+2 de dano garantido)!');
+    }
 
     // Bônus de classe Coveiro contra Mortos-Vivos
     if (heroClass.id == 'coveiro' && target.hasTrait('Morto-Vivo')) {
@@ -1399,6 +1498,7 @@ class NoteQuestGameState extends ChangeNotifier {
     final active = aliveMonsters
         .where((m) =>
             m.alerted &&
+            !m.asleep &&
             currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible)
         .toList();
 
@@ -1410,7 +1510,38 @@ class NoteQuestGameState extends ChangeNotifier {
         continue;
       }
 
-      if (m.pos.chebyshevTo(heroPos) <= 1) {
+      // Goblin covarde com 1 PV tenta recuar 1 passo
+      if (m.isCoward && m.hp == 1 && m.pos.chebyshevTo(heroPos) <= 2) {
+        GridPoint? bestFlee;
+        var bestDist = m.pos.manhattanTo(heroPos);
+        for (final d in const [GridPoint(0, -1), GridPoint(0, 1), GridPoint(-1, 0), GridPoint(1, 0)]) {
+          final np = m.pos + d;
+          if (currentMap.isWalkable(np) && np != heroPos && _monsterAt(np) == null) {
+            final dist = np.manhattanTo(heroPos);
+            if (dist > bestDist) {
+              bestDist = dist;
+              bestFlee = np;
+            }
+          }
+        }
+        if (bestFlee != null) {
+          m.pos = bestFlee;
+          _checkMonsterSteppedOnTrap(m);
+          _log('${m.name} tenta fugir em pânico!');
+          continue;
+        }
+      }
+
+      final dist = m.pos.chebyshevTo(heroPos);
+      // Inimigo à distância (Cultista, Anjo Sentinela, Olho, Necromante, Lich)
+      if (m.isRanged && dist > 1 && dist <= 4) {
+        final dmg = max(1, m.damage);
+        emitVfx('vfx_ice', heroPos, text: 'PROJÉTIL', colorArgb: 0xFF80DEEA);
+        _applyDamageToHero(dmg, ignoreArmor: m.hasTrait('Veneno'), source: '${m.name} (À Distância)');
+        continue;
+      }
+
+      if (dist <= 1) {
         if (m.pendingInstantKill) {
           m.pendingInstantKill = false;
           if (_hasPassiveNamed('dos deuses')) {
@@ -1421,7 +1552,10 @@ class NoteQuestGameState extends ChangeNotifier {
             return;
           }
         }
-        final dmg = m.damage + m.pendingBonusDamage;
+        var dmg = m.damage + m.pendingBonusDamage;
+        if (currentMap.tileAt(m.pos) == TileType.water && m.hasTrait('Fogo')) {
+          dmg = m.damage; // Água apaga bônus de fogo!
+        }
         m.pendingBonusDamage = 0;
         _applyDamageToHero(
           dmg,
@@ -1439,9 +1573,279 @@ class NoteQuestGameState extends ChangeNotifier {
         );
         if (path.isNotEmpty && path.first != heroPos) {
           m.pos = path.first;
+          _checkMonsterSteppedOnTrap(m);
         }
       }
     }
+  }
+
+  void _checkMonsterSteppedOnTrap(MonsterEntity m) {
+    if (currentMap.tileAt(m.pos) != TileType.trapVisible) return;
+    currentMap.setTile(m.pos, TileType.trapTriggered);
+    m.hp -= 5;
+    emitVfx('vfx_poison', m.pos, text: 'ARMADILHA -5', colorArgb: 0xFF81C784);
+    _log('TÁTICO! ${m.name} pisou na armadilha e sofreu 5 de dano!');
+    if (!m.isAlive) {
+      _handleMonsterDefeated(m);
+    }
+  }
+
+  /// Interação com mobília da sala (Fonte, Estante de Livros, Pedestal/Altar).
+  void _interactWithFurniture(GridPoint pos, TileType type) {
+    if (currentMap.usedInteractables.contains(pos)) {
+      _log('Você já interagiu com este objeto.');
+      return;
+    }
+
+    if (type == TileType.bookshelf) {
+      currentMap.usedInteractables.add(pos);
+      final r = dice.d6();
+      if (r >= 5) {
+        final spell = repo.basicSpellBy1d6(dice.d6());
+        _addToBackpack(BackpackItem(
+          name: 'Pergaminho: ${spell.name}',
+          description: spell.effect,
+          kind: 'scroll',
+          scrollSpell: spell,
+        ));
+        emitVfx('vfx_teleport', pos, text: 'PERGAMINHO!', colorArgb: 0xFF64B5F6);
+        _log('Estante: você encontrou um Pergaminho de ${spell.name}!');
+      } else if (r >= 3) {
+        final seg = currentMap.segmentAt(heroPos);
+        if (seg != null && seg.canHaveSecret) {
+          emitVfx('vfx_heal', pos, text: 'PISTA!', colorArgb: 0xFFFFCA28);
+          _log('Estante: anotações antigas confirmam uma Passagem Secreta nesta sala!');
+        } else {
+          coins += 2;
+          emitVfx('vfx_heal', pos, text: '+2\$', colorArgb: 0xFFFFCA28);
+          _log('Estante: você achou 2 moedas escondidas entre livros empoeirados.');
+        }
+      } else {
+        _log('Estante: apenas tomos ilegíveis e pó.');
+      }
+      _autoSave();
+      return;
+    }
+
+    if (type == TileType.fountain) {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'fountain',
+        title: dungeon.id == 'laboratorio' ? 'Caldeirão Alquímico' : 'Fonte Cristalina',
+        description: dungeon.id == 'laboratorio'
+            ? 'Um líquido borbulhante brilha dentro do caldeirão. O que deseja fazer?'
+            : 'Água pura e luminosa brota desta fonte antiga. Escolha como usá-la:',
+        iconAsset: 'assets/images/ui/item_potion.png',
+        tilePos: pos,
+        choices: const [
+          RoomEventChoice(id: 'drink', label: 'Beber (Cura todos os PV)'),
+          RoomEventChoice(id: 'wash', label: 'Lavar Armadura (+3 PV durabilidade)'),
+          RoomEventChoice(id: 'leave', label: 'Deixar quieto'),
+        ],
+      );
+      return;
+    }
+
+    if (type == TileType.pedestal) {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'pedestal',
+        title: 'Altar Antigo',
+        description: 'Uma energia ancestral pulsa sobre este pedestal de pedra.',
+        iconAsset: 'assets/images/ui/item_gem.png',
+        tilePos: pos,
+        choices: [
+          RoomEventChoice(
+            id: 'offer_gold',
+            label: 'Oferecer 10 moedas (+1 Dano Permanente)',
+            enabled: coins >= 10,
+          ),
+          const RoomEventChoice(
+            id: 'touch_relic',
+            label: 'Tocar na Relíquia (Risco / Tesouro)',
+          ),
+          const RoomEventChoice(id: 'leave', label: 'Afastar-se'),
+        ],
+      );
+    }
+  }
+
+  void _triggerRandomRoomMiniEvent(RoomSegment seg) {
+    final roll = _rng.nextInt(4);
+    if (roll == 0) {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'goblin_merchant',
+        title: 'Mercador Goblin Escondido',
+        description: 'Um goblin mascate sussurra das sombras: "Psiu! Negócio rápido, sem brigas!"',
+        iconAsset: 'assets/images/sprites/mob_goblin.png',
+        tilePos: seg.center,
+        choices: [
+          RoomEventChoice(
+            id: 'buy_potion',
+            label: 'Comprar Poção de Vida (5 moedas)',
+            enabled: coins >= 5,
+          ),
+          RoomEventChoice(
+            id: 'buy_scroll',
+            label: 'Comprar Pergaminho Mágico (4 moedas)',
+            enabled: coins >= 4,
+          ),
+          const RoomEventChoice(id: 'leave', label: 'Recusar e seguir'),
+        ],
+      );
+    } else if (roll == 1) {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'wounded_hero',
+        title: 'Aventureiro Ferido',
+        description: 'Um explorador caído pede ajuda: "Uma tocha... ou uma poção... e te dou meu tesouro!"',
+        iconAsset: 'assets/images/sprites/hero_rogue.png',
+        tilePos: seg.center,
+        choices: [
+          RoomEventChoice(
+            id: 'help_torch',
+            label: 'Doar 1 Tocha (ganha 1 Tesouro)',
+            enabled: torches > 2,
+          ),
+          const RoomEventChoice(id: 'leave', label: 'Seguir em frente'),
+        ],
+      );
+    } else if (roll == 2) {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'mimic_chest',
+        title: 'Baú Suspeito',
+        description: 'Um baú ornamentado respira levemente no canto da sala. Pode conter riqueza... ou dentes!',
+        iconAsset: 'assets/images/ui/item_chest.png',
+        tilePos: seg.center,
+        choices: const [
+          RoomEventChoice(id: 'open_mimic', label: 'Arriscar e Abrir'),
+          RoomEventChoice(id: 'leave', label: 'Ignorar por segurança'),
+        ],
+      );
+    } else {
+      pendingRoomEvent = PendingRoomEvent(
+        eventType: 'shrine',
+        title: 'Santuário Esquecido',
+        description: 'Velas acesas sozinhas iluminam uma inscrição sobre sacrifício e vigor.',
+        iconAsset: 'assets/images/ui/ui_heart.png',
+        tilePos: seg.center,
+        choices: [
+          RoomEventChoice(
+            id: 'blood_pact',
+            label: 'Sacrificar 3 PV (+2 PV Máximo Permanente)',
+            enabled: hp > 4,
+          ),
+          const RoomEventChoice(id: 'pray_light', label: 'Rezar pela Luz (+1 Tocha)'),
+          const RoomEventChoice(id: 'leave', label: 'Ignorar'),
+        ],
+      );
+    }
+  }
+
+  /// Resolve a escolha feita em um modal de mobília interativa ou mini-evento de sala.
+  void resolveRoomEvent(String choiceId) {
+    final ev = pendingRoomEvent;
+    pendingRoomEvent = null;
+    if (ev == null) return;
+
+    if (choiceId == 'leave') {
+      notifyListeners();
+      return;
+    }
+
+    if (ev.tilePos != null && (ev.eventType == 'fountain' || ev.eventType == 'pedestal')) {
+      currentMap.usedInteractables.add(ev.tilePos!);
+    }
+
+    switch (choiceId) {
+      case 'drink':
+        hp = maxHp;
+        emitVfx('vfx_heal', heroPos, text: 'PV CHEIO!', colorArgb: 0xFF66BB6A);
+        _log('Você bebeu da fonte e recuperou todos os PV ($hp/$maxHp)!');
+      case 'wash':
+        if (equippedArmor.isNotEmpty) {
+          for (final a in equippedArmor.values) {
+            a.currentHp = min(a.maxHp, a.currentHp + 3);
+          }
+          emitVfx('vfx_ice', heroPos, text: '+ARMADURA', colorArgb: 0xFF64B5F6);
+          _log('Águas puras restauraram +3 PV em suas armaduras!');
+        } else {
+          hp = min(maxHp, hp + 3);
+          _log('Sem armadura equipada, você lavou os ferimentos (+3 PV).');
+        }
+      case 'offer_gold':
+        if (coins >= 10) {
+          coins -= 10;
+          permanentDamageBonus += 1;
+          emitVfx('vfx_lightning', heroPos, text: '+1 DANO PERM!', colorArgb: 0xFFFFCA28);
+          _log('O Altar aceitou 10 moedas! Você ganhou +1 de dano permanente!');
+        }
+      case 'touch_relic':
+        if (dice.d6() >= 4) {
+          _log('A relíquia brilha! Você recebeu um Tesouro do Altar!');
+          _grantTreasure(dropAt: heroPos);
+        } else {
+          _log('A relíquia disparou uma armadilha mágica!');
+          _triggerTrap();
+        }
+      case 'buy_potion':
+        if (coins >= 5) {
+          coins -= 5;
+          _addToBackpack(BackpackItem(
+            name: 'Poção de Vida',
+            description: 'Recupera todos os PV.',
+            kind: 'potion_hp',
+          ));
+          _log('Mercador Goblin: comprou Poção de Vida (-5 moedas).');
+        }
+      case 'buy_scroll':
+        if (coins >= 4) {
+          coins -= 4;
+          final spell = repo.basicSpellBy1d6(dice.d6());
+          _addToBackpack(BackpackItem(
+            name: 'Pergaminho: ${spell.name}',
+            description: spell.effect,
+            kind: 'scroll',
+            scrollSpell: spell,
+          ));
+          _log('Mercador Goblin: comprou Pergaminho de ${spell.name} (-4 moedas).');
+        }
+      case 'help_torch':
+        if (torches > 2) {
+          torches--;
+          _log('O aventureiro agradece e te entrega um Tesouro!');
+          _grantTreasure();
+        }
+      case 'open_mimic':
+        if (_rng.nextBool()) {
+          _log('Era um baú verdadeiro! Você encontrou 2 Tesouros!');
+          _grantTreasure();
+          _grantTreasure();
+        } else {
+          final pos = ev.tilePos ?? heroPos;
+          monsters.add(MonsterEntity(
+            id: _nextMonsterId++,
+            name: 'Mímico Faminto',
+            maxHp: 12,
+            damage: 4,
+            traits: const ['Espólios'],
+            pos: pos == heroPos ? _findFreeTileInRoom(currentMap.segmentAt(heroPos) ?? currentMap.segments.first) : pos,
+          ));
+          emitVfx('vfx_death', pos, text: 'MÍMICO!', colorArgb: 0xFFE040FB);
+          _log('EMBOSCADA! O baú era um Mímico Faminto (12 PV; Dano 4)!');
+        }
+      case 'blood_pact':
+        if (hp > 4) {
+          hp -= 3;
+          maxHp += 2;
+          emitVfx('vfx_heal', heroPos, text: '+2 PV MÁX', colorArgb: 0xFFFF5252);
+          _log('Pacto aceito: -3 PV agora, +2 PV Máximo permanente ($maxHp)!');
+        }
+      case 'pray_light':
+        torches = min(10, torches + 1);
+        emitVfx('vfx_heal', heroPos, text: '+1 Tocha', colorArgb: 0xFFFFCA28);
+        _log('Uma chama surge no santuário (+1 Tocha).');
+    }
+
+    _autoSave();
+    notifyListeners();
   }
 
   void _applyDamageToHero(int amount, {required bool ignoreArmor, required String source}) {
@@ -1886,9 +2290,11 @@ class NoteQuestGameState extends ChangeNotifier {
       case 'relampago':
         final target = _nearestVisibleMonster();
         if (target != null) {
-          target.hp -= 6;
-          emitVfx('vfx_lightning', target.pos, text: '-6', colorArgb: 0xFFFFEE58);
-          _log('Relâmpago atinge ${target.name} causando 6 de dano!');
+          final onWater = currentMap.tileAt(target.pos) == TileType.water;
+          final dmg = onWater ? 9 : 6;
+          target.hp -= dmg;
+          emitVfx('vfx_lightning', target.pos, text: onWater ? '-9 ÁGUA!' : '-6', colorArgb: 0xFFFFEE58);
+          _log('Relâmpago atinge ${target.name} causando $dmg de dano${onWater ? " (condutividade na água +50%!)" : ""}!');
           if (!target.isAlive) _handleMonsterDefeated(target);
         }
       case 'bola_de_fogo':

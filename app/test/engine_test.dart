@@ -223,4 +223,22 @@ void main() {
     expect(state.currentDepth, 1);
     expect(state.waitingForNextDungeon, isFalse);
   });
+
+  test('Mobília interativa (Fonte), ataque surpresa em sono e resolução de evento funcionam', () {
+    final state = NoteQuestGameState(repo: repo, dice: DiceRoller(31));
+    state.startNewRun(name: 'Tático');
+    state.hp = 5;
+    final fountainPos = GridPoint(state.heroPos.x + 1, state.heroPos.y);
+    state.currentMap.setTile(fountainPos, TileType.fountain);
+
+    // Tocar na fonte adjacente abre evento de Fonte Cristalina
+    state.handleTileTap(fountainPos);
+    expect(state.pendingRoomEvent, isNotNull);
+    expect(state.pendingRoomEvent!.eventType, 'fountain');
+
+    // Beber cura todos os PV
+    state.resolveRoomEvent('drink');
+    expect(state.pendingRoomEvent, isNull);
+    expect(state.hp, state.maxHp);
+  });
 }

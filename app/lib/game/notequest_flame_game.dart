@@ -61,6 +61,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   late Sprite _chestSprite;
   late Sprite _chestOpenedSprite;
   late Sprite _corpseBagSprite;
+  late Sprite _trapVisibleSprite;
 
   static final Paint _pixelPaint = Paint()..filterQuality = FilterQuality.none;
   static final Paint _exploredPaint = Paint()
@@ -233,10 +234,11 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         Sprite(torchImg, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
     ];
 
-    // 4. Baús, Mochila de Cadáver & Sprites de Drops 16x16
+    // 4. Baús, Armadilha Visível, Mochila de Cadáver & Sprites de Drops 16x16
     _chestSprite = Sprite(await images.load('ui/item_chest.png'));
     _chestOpenedSprite = Sprite(await images.load('ui/item_chest_opened.png'));
     _corpseBagSprite = Sprite(await images.load('ui/item_bag.png'));
+    _trapVisibleSprite = Sprite(await images.load('vfx/trap_blade.png'));
 
     for (final dropAsset in [
       'ui/item_coin.png',
@@ -622,7 +624,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         final paint = isVis ? _pixelPaint : _exploredPaint;
 
         final tileIndex = switch (tile) {
-          TileType.floor => _floorVariationIndex(x, y, tiles.length),
+          TileType.floor || TileType.water || TileType.trapVisible => _floorVariationIndex(x, y, tiles.length),
           TileType.floorSpecial => 10,
           TileType.wall => 1,
           TileType.pillar => 2,
@@ -642,6 +644,26 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         };
 
         tiles[tileIndex].render(canvas, position: pos, size: tileVec, overridePaint: paint);
+
+        // Poça de água tática com reflexo animado
+        if (tile == TileType.water) {
+          final ripple = isVis ? (0.45 + 0.08 * sin(_time * 4 + x + y)) : 0.25;
+          canvas.drawRect(
+            Rect.fromLTWH(pos.x + 2, pos.y + 2, tileSize - 4, tileSize - 4),
+            Paint()..color = Color.fromRGBO(42, 138, 224, ripple),
+          );
+          if (isVis) {
+            canvas.drawRect(
+              Rect.fromLTWH(pos.x + 8, pos.y + 10 + sin(_time * 3 + x) * 2, 14, 3),
+              Paint()..color = const Color(0x55B3E5FC),
+            );
+          }
+        }
+
+        // Armadilha visível no chão (pode desviar, desarmar ou atrair inimigos!)
+        if (tile == TileType.trapVisible) {
+          _trapVisibleSprite.render(canvas, position: pos, size: tileVec, overridePaint: paint);
+        }
 
         // Sombra 2.5D projetada pela parede norte sobre pisos
         if (y > 0 && map.isWalkable(GridPoint(x, y))) {
@@ -785,6 +807,25 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         Rect.fromLTWH(pos.x + 6, pos.y + 1, (tileSize - 12) * ratio, 4),
         Paint()..color = m.isBoss ? const Color(0xFFEA80FC) : const Color(0xFF66BB6A),
       );
+
+      // Indicador "Zzz" flutuante para inimigos dormindo (vulneráveis a Ataque Surpresa!)
+      if (m.asleep) {
+        final ztp = TextPainter(
+          text: const TextSpan(
+            text: 'Zzz',
+            style: TextStyle(
+              color: Color(0xFF81D4FA),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        ztp.paint(
+          canvas,
+          Offset(pos.x + tileSize - ztp.width - 2, pos.y - 10 + sin(_time * 3 + m.id) * 2),
+        );
+      }
     }
 
     // 3. Herói com halo de tocha pulsante + respiração idle + step-lerp + flip
