@@ -27,14 +27,10 @@ class _ActiveVfx {
 
 class _EntityAnimState {
   Vector2 renderPos;
-  bool facingLeft;
-  double hitFlash;
+  bool facingLeft = false;
+  double hitFlash = 0;
 
-  _EntityAnimState({
-    required this.renderPos,
-    this.facingLeft = false,
-    this.hitFlash = 0,
-  });
+  _EntityAnimState({required this.renderPos});
 }
 
 /// Renderizador 2D em Flame com 9 biomas 16x16 (18 tiles cada), sombras 2.5D,
