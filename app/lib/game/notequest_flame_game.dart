@@ -242,22 +242,24 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       _loadVfx('vfx_slash'),
       _loadVfx('vfx_heal'),
       _loadVfx('vfx_death'),
-      Flame.images.load('vfx/deco_wall_torch.png').then((torchImg) {
+      Flame.images.load('vfx/deco_wall_torch.png').then<void>((torchImg) {
         _wallTorchFrames = [
           for (var i = 0; i < 4; i++)
             Sprite(torchImg, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
         ];
       }).catchError((_) {}),
-      Flame.images.load('ui/item_chest.png').then((img) => _chestSprite = Sprite(img)).catchError((_) {}),
-      Flame.images
-          .load('ui/item_chest_opened.png')
-          .then((img) => _chestOpenedSprite = Sprite(img))
-          .catchError((_) {}),
-      Flame.images.load('ui/item_bag.png').then((img) => _corpseBagSprite = Sprite(img)).catchError((_) {}),
-      Flame.images
-          .load('vfx/trap_blade.png')
-          .then((img) => _trapVisibleSprite = Sprite(img))
-          .catchError((_) {}),
+      Flame.images.load('ui/item_chest.png').then<void>((img) {
+        _chestSprite = Sprite(img);
+      }).catchError((_) {}),
+      Flame.images.load('ui/item_chest_opened.png').then<void>((img) {
+        _chestOpenedSprite = Sprite(img);
+      }).catchError((_) {}),
+      Flame.images.load('ui/item_bag.png').then<void>((img) {
+        _corpseBagSprite = Sprite(img);
+      }).catchError((_) {}),
+      Flame.images.load('vfx/trap_blade.png').then<void>((img) {
+        _trapVisibleSprite = Sprite(img);
+      }).catchError((_) {}),
     ]);
 
     _assetsLoaded = true;
