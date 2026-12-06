@@ -2,8 +2,27 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle, FontWeight, TextDirection;
 import '../engine/game_state.dart';
 import '../engine/grid_map.dart';
+
+class _ActiveVfx {
+  final String vfxKey;
+  final GridPoint pos;
+  final String? text;
+  final Color color;
+  double elapsed = 0;
+  static const double duration = 0.45;
+
+  _ActiveVfx({
+    required this.vfxKey,
+    required this.pos,
+    required this.text,
+    required this.color,
+  });
+
+  bool get isDone => elapsed >= duration;
+}
 
 /// Renderizador 2D em Flame com 8 biomas 16x16 reais (FilterQuality.none),
 /// névoa de guerra e 53 sprites padronizados no estilo Shattered Pixel Dungeon.
@@ -18,6 +37,8 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   bool _assetsLoaded = false;
   final Map<String, List<Sprite>> _biomeTiles = {};
   final Map<String, Sprite> _entitySprites = {};
+  final Map<String, List<Sprite>> _vfxFrames = {};
+  final List<_ActiveVfx> _activeVfx = [];
   late Sprite _chestSprite;
   late Sprite _chestOpenedSprite;
 
@@ -51,6 +72,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'temple',
       'labs',
       'abyss',
+      'candy',
     ]) {
       final img = await images.load('tiles/biome_$biome.png');
       final list = <Sprite>[];
@@ -148,13 +170,35 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'boss_dragao',
       'boss_cao_infernal',
       'boss_kraken',
+      'boss_rainha_laminas',
+      'boss_rei_louco',
+      'boss_deus_sol',
+      'boss_bolorde',
     ];
     for (final key in entityKeys) {
       final img = await images.load('sprites/$key.png');
       _entitySprites[key] = Sprite(img);
     }
 
-    // 3. Baús 16x16
+    // 3. Carrega os 8 VFX animados (4 frames 16x16 = 64x16 cada)
+    for (final vfxKey in [
+      'vfx_slash',
+      'vfx_fireball',
+      'vfx_ice',
+      'vfx_lightning',
+      'vfx_heal',
+      'vfx_poison',
+      'vfx_teleport',
+      'vfx_death',
+    ]) {
+      final img = await images.load('vfx/$vfxKey.png');
+      _vfxFrames[vfxKey] = [
+        for (var i = 0; i < 4; i++)
+          Sprite(img, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
+      ];
+    }
+
+    // 4. Baús 16x16
     _chestSprite = Sprite(await images.load('ui/item_chest.png'));
     _chestOpenedSprite = Sprite(await images.load('ui/item_chest_opened.png'));
     _assetsLoaded = true;
@@ -244,6 +288,10 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       if (n.contains('alquimista')) return 'boss_alquimista';
       if (n.contains('morte') || n.contains('ceifador')) return 'boss_morte';
       if (n.contains('medusa')) return 'boss_medusa';
+      if (n.contains('lâminas')) return 'boss_rainha_laminas';
+      if (n.contains('rei louco')) return 'boss_rei_louco';
+      if (n.contains('deus sol')) return 'boss_deus_sol';
+      if (n.contains('bolorde')) return 'boss_bolorde';
       if (n.contains('dragão')) return 'boss_dragao';
       if (n.contains('cães infernais') || n.contains('cão infernal')) return 'boss_cao_infernal';
       if (n.contains('kraken')) return 'boss_kraken';
@@ -317,6 +365,22 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       (state.heroPos.y + 0.5) * tileSize,
     );
     _cameraCenter.lerp(target, (dt * 8).clamp(0.0, 1.0));
+
+    // Consome fila de eventos de VFX disparados pelo motor
+    for (final ev in state.drainVfx()) {
+      _activeVfx.add(
+        _ActiveVfx(
+          vfxKey: ev.vfxKey,
+          pos: ev.pos,
+          text: ev.floatingText,
+          color: Color(ev.colorArgb),
+        ),
+      );
+    }
+    for (final fx in _activeVfx) {
+      fx.elapsed += dt;
+    }
+    _activeVfx.removeWhere((fx) => fx.isDone);
   }
 
   @override
@@ -425,6 +489,37 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       size: tileVec,
       overridePaint: state.stealthActive ? _stealthPaint : _pixelPaint,
     );
+
+    // 4. VFX animados (4 frames) + Números flutuantes de dano/cura
+    for (final fx in _activeVfx) {
+      final frames = _vfxFrames[fx.vfxKey];
+      final progress = (fx.elapsed / _ActiveVfx.duration).clamp(0.0, 0.999);
+      final fxPos = Vector2(fx.pos.x * tileSize, fx.pos.y * tileSize);
+      if (frames != null && frames.isNotEmpty) {
+        final idx = (progress * frames.length).floor().clamp(0, frames.length - 1);
+        frames[idx].render(canvas, position: fxPos, size: tileVec, overridePaint: _pixelPaint);
+      }
+      if (fx.text != null) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: fx.text,
+            style: TextStyle(
+              color: fx.color,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(
+          canvas,
+          Offset(
+            fxPos.x + (tileSize - tp.width) / 2,
+            fxPos.y - 6 - (progress * 20),
+          ),
+        );
+      }
+    }
 
     canvas.restore();
   }

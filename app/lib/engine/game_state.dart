@@ -74,6 +74,20 @@ class PendingDoorChoice {
   const PendingDoorChoice({required this.door, required this.message});
 }
 
+class VisualEffectEvent {
+  final String vfxKey; // vfx_slash, vfx_fireball, vfx_ice, vfx_lightning, vfx_heal, vfx_poison, vfx_teleport, vfx_death
+  final GridPoint pos;
+  final String? floatingText;
+  final int colorArgb;
+
+  const VisualEffectEvent({
+    required this.vfxKey,
+    required this.pos,
+    this.floatingText,
+    this.colorArgb = 0xFFFFFFFF,
+  });
+}
+
 enum RunStatus {
   playing,
   inCity,
@@ -126,6 +140,30 @@ class NoteQuestGameState extends ChangeNotifier {
   PendingDoorChoice? pendingDoorChoice;
   final List<String> combatLog = [];
   final List<CemeteryEntry> cemetery = [];
+  final List<VisualEffectEvent> pendingVfx = [];
+
+  void emitVfx(
+    String vfxKey,
+    GridPoint pos, {
+    String? text,
+    int colorArgb = 0xFFFFFFFF,
+  }) {
+    pendingVfx.add(
+      VisualEffectEvent(
+        vfxKey: vfxKey,
+        pos: pos,
+        floatingText: text,
+        colorArgb: colorArgb,
+      ),
+    );
+  }
+
+  List<VisualEffectEvent> drainVfx() {
+    if (pendingVfx.isEmpty) return const [];
+    final copy = List<VisualEffectEvent>.from(pendingVfx);
+    pendingVfx.clear();
+    return copy;
+  }
 
   NoteQuestGameState({
     required this.repo,
@@ -636,6 +674,12 @@ class NoteQuestGameState extends ChangeNotifier {
     }
 
     target.hp -= dmg;
+    emitVfx(
+      'vfx_slash',
+      target.pos,
+      text: dmg > 0 ? '-$dmg' : '0',
+      colorArgb: dmg > 0 ? 0xFFFFD54F : 0xFFB0BEC5,
+    );
     _log('Você ataca ${target.name} (dado: ${roll.rawDie}) causando $dmg de dano.');
 
     // Triggers de "quando cair 1 no dado de dano"
@@ -656,6 +700,7 @@ class NoteQuestGameState extends ChangeNotifier {
     if (m.hasTrait('Explosivo')) {
       final explosionDmg = max(1, m.hp);
       m.hp = 0;
+      emitVfx('vfx_fireball', m.pos, text: 'BOOM!', colorArgb: 0xFFFF7043);
       _log('BOOM! ${m.name} explode causando $explosionDmg de dano!');
       _applyDamageToHero(explosionDmg, ignoreArmor: false, source: '${m.name} (Explosão)');
     }
@@ -823,8 +868,15 @@ class NoteQuestGameState extends ChangeNotifier {
 
     if (remaining > 0) {
       hp -= remaining;
+      emitVfx(
+        ignoreArmor ? 'vfx_poison' : 'vfx_slash',
+        heroPos,
+        text: '-$remaining',
+        colorArgb: ignoreArmor ? 0xFF81C784 : 0xFFEF5350,
+      );
       _log('$source causa $remaining de dano${ignoreArmor ? " (Veneno ignora armadura!)" : ""}. PV: ${max(0, hp)}/$maxHp.');
     } else {
+      emitVfx('vfx_slash', heroPos, text: 'BLOQ', colorArgb: 0xFF90CAF9);
       _log('Sua armadura absorveu todo o ataque de $source ($amount de dano).');
     }
 
@@ -1078,19 +1130,23 @@ class NoteQuestGameState extends ChangeNotifier {
     switch (slot.spell.id) {
       case 'cura':
         hp = min(maxHp, hp + 5);
+        emitVfx('vfx_heal', heroPos, text: '+5 PV', colorArgb: 0xFF66BB6A);
         _log('Magia Cura: +5 PV ($hp/$maxHp).');
       case 'luz':
         torches = min(10, torches + 1);
+        emitVfx('vfx_heal', heroPos, text: '+1 Tocha', colorArgb: 0xFFFFCA28);
         _log('Magia Luz: globo mágico criado (+1 Tocha).');
       case 'teletransporte':
         heroPos = currentMap.segments.first.center;
         _recomputeFov();
+        emitVfx('vfx_teleport', heroPos, text: 'TELEPORT', colorArgb: 0xFFCE93D8);
         _log('Magia Teletransporte: você retornou à entrada do andar!');
       case 'raio_de_gelo':
         final target = _nearestVisibleMonster();
         if (target != null) {
           target.hp -= 4;
           target.skipTurns += 1;
+          emitVfx('vfx_ice', target.pos, text: '-4 GELO', colorArgb: 0xFF80DEEA);
           _log('Raio de Gelo atinge ${target.name} (4 dano + congelado 1 turno)!');
           if (!target.isAlive) _handleMonsterDefeated(target);
         } else {
@@ -1100,6 +1156,7 @@ class NoteQuestGameState extends ChangeNotifier {
         final target = _nearestVisibleMonster();
         if (target != null) {
           target.hp -= 6;
+          emitVfx('vfx_lightning', target.pos, text: '-6', colorArgb: 0xFFFFEE58);
           _log('Relâmpago atinge ${target.name} causando 6 de dano!');
           if (!target.isAlive) _handleMonsterDefeated(target);
         }
@@ -1110,9 +1167,11 @@ class NoteQuestGameState extends ChangeNotifier {
         _log('Bola de Fogo explode atingindo ${targets.length} inimigo(s) com 5 de dano!');
         for (final t in targets) {
           t.hp -= 5;
+          emitVfx('vfx_fireball', t.pos, text: '-5', colorArgb: 0xFFFF7043);
           if (!t.isAlive) _handleMonsterDefeated(t);
         }
       default:
+        emitVfx('vfx_teleport', heroPos);
         _log('Você conjura ${slot.spell.name}: ${slot.spell.effect}');
     }
 
