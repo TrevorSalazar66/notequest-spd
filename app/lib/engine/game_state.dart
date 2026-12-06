@@ -1,0 +1,1297 @@
+import 'dart:math';
+import 'package:flutter/foundation.dart';
+import '../data/models.dart';
+import '../data/notequest_repository.dart';
+import 'dice.dart';
+import 'fov.dart';
+import 'grid_map.dart';
+import 'pathfinding.dart';
+
+class MonsterEntity {
+  final int id;
+  final String name;
+  final int maxHp;
+  int hp;
+  final int damage;
+  final List<String> traits;
+  final bool isBoss;
+  GridPoint pos;
+  int skipTurns;
+  int pendingBonusDamage;
+  bool pendingInstantKill;
+  bool alerted;
+
+  MonsterEntity({
+    required this.id,
+    required this.name,
+    required this.maxHp,
+    required this.damage,
+    required this.traits,
+    required this.pos,
+    this.isBoss = false,
+    this.skipTurns = 0,
+    this.pendingBonusDamage = 0,
+    this.pendingInstantKill = false,
+    this.alerted = true,
+  }) : hp = maxHp;
+
+  bool get isAlive => hp > 0;
+
+  bool hasTrait(String traitName) =>
+      traits.any((t) => t.toLowerCase() == traitName.toLowerCase());
+}
+
+class SpellSlot {
+  final SpellDef spell;
+  int usesRemaining;
+  int maxUses;
+
+  SpellSlot({
+    required this.spell,
+    required this.usesRemaining,
+    required this.maxUses,
+  });
+}
+
+class CemeteryEntry {
+  final String heroName;
+  final String raceAndClass;
+  final String dungeonName;
+  final String causeOfDeath;
+
+  const CemeteryEntry({
+    required this.heroName,
+    required this.raceAndClass,
+    required this.dungeonName,
+    required this.causeOfDeath,
+  });
+}
+
+class PendingDoorChoice {
+  final DoorInfo door;
+  final String message;
+
+  const PendingDoorChoice({required this.door, required this.message});
+}
+
+enum RunStatus {
+  playing,
+  inCity,
+  victory,
+  dead,
+}
+
+/// Estado completo de uma run de NoteQuest rodando no motor estilo SPD.
+class NoteQuestGameState extends ChangeNotifier {
+  final NoteQuestRepository repo;
+  final DiceRoller dice;
+  final Random _rng = Random();
+
+  // Herói
+  late String heroName;
+  late RaceDef race;
+  late ClassDef heroClass;
+  late int maxHp;
+  late int hp;
+  int torches = 10;
+  int coins = 0;
+  int keys = 0;
+  bool hasMasterKey = false;
+  bool hasLantern = false;
+  int armsLost = 0;
+  int paralyzedTurns = 0;
+  int furyBonusDamage = 0;
+  bool stealthActive = false;
+  bool ignoreNextTrap = false;
+
+  late WeaponDef equippedWeapon;
+  final Map<String, ArmorDef> equippedArmor = {};
+  final List<SpellSlot> spells = [];
+  final List<BackpackItem> backpack = [];
+
+  // Masmorra atual
+  late DungeonDef dungeon;
+  late String dungeonTitle;
+  int currentDepth = 1;
+  final Map<int, DungeonGridMap> floors = {};
+  late DungeonGridMap currentMap;
+  late GridPoint heroPos;
+
+  final List<MonsterEntity> monsters = [];
+  int _nextMonsterId = 1;
+
+  // Fluxo & UI
+  RunStatus status = RunStatus.playing;
+  String? causeOfDeath;
+  PendingDoorChoice? pendingDoorChoice;
+  final List<String> combatLog = [];
+  final List<CemeteryEntry> cemetery = [];
+
+  NoteQuestGameState({
+    required this.repo,
+    DiceRoller? dice,
+  }) : dice = dice ?? DiceRoller();
+
+  int get totalArmorHp =>
+      equippedArmor.values.fold<int>(0, (acc, a) => acc + a.currentHp);
+
+  List<MonsterEntity> get aliveMonsters =>
+      monsters.where((m) => m.isAlive).toList();
+
+  bool get hasActiveCombat => aliveMonsters.any(
+        (m) =>
+            m.alerted &&
+            currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible,
+      );
+
+  /// Inicia uma nova aventura rolando Raça, Classe, Magias e Masmorra pelas tabelas JSON.
+  void startNewRun({
+    String name = 'Aventureiro',
+    RaceDef? fixedRace,
+    ClassDef? fixedClass,
+    DungeonDef? fixedDungeon,
+  }) {
+    heroName = name.trim().isEmpty ? 'Aventureiro' : name.trim();
+    race = fixedRace ?? repo.raceBy2d6(dice.rollNd6(2));
+    heroClass = fixedClass ?? repo.classBy2d6(dice.rollNd6(2));
+
+    maxHp = race.hp + heroClass.hpBonus;
+    hp = maxHp;
+    torches = 10;
+    coins = 0;
+    keys = 0;
+    hasMasterKey = false;
+    hasLantern = false;
+    armsLost = 0;
+    paralyzedTurns = 0;
+    furyBonusDamage = 0;
+    stealthActive = false;
+    ignoreNextTrap = false;
+    equippedWeapon = heroClass.startingWeapon;
+    equippedArmor.clear();
+    spells.clear();
+    backpack.clear();
+    combatLog.clear();
+    pendingDoorChoice = null;
+    causeOfDeath = null;
+    status = RunStatus.playing;
+
+    _grantStartingSpells();
+
+    // Gera nome e tipo da masmorra
+    final r1 = dice.d6();
+    final r2 = dice.d6();
+    final r3 = dice.d6();
+    dungeon = fixedDungeon ??
+        (repo.dungeonsById[repo.dungeonTypeByRoll[r1]] ?? repo.basicDungeons.first);
+    final prefix = fixedDungeon != null
+        ? dungeon.name
+        : (repo.dungeonTitlePrefixByRoll[r1] ?? dungeon.name);
+    dungeonTitle =
+        '$prefix ${repo.dungeonNamePart2[r2 - 1]} ${repo.dungeonNamePart3[r3 - 1]}';
+
+    floors.clear();
+    monsters.clear();
+    currentDepth = 1;
+    _enterFloor(1);
+
+    // Regra básica: entrar na masmorra consome 1 tocha
+    _consumeTorch('Você acende uma tocha ao entrar em $dungeonTitle.');
+    _log('${race.name} ${heroClass.name} (PV: $hp, Arma: ${equippedWeapon.name} ${equippedWeapon.damage}).');
+    _log(dungeon.intro);
+    notifyListeners();
+  }
+
+  void _grantStartingSpells() {
+    switch (race.id) {
+      case 'vagaloide':
+        _addSpellById('luz', 3);
+      case 'fada':
+        for (var i = 0; i < 5; i++) {
+          _addRandomBasicSpell();
+        }
+      case 'gnomo':
+        for (var i = 0; i < 3; i++) {
+          _addRandomBasicSpell();
+        }
+      case 'elfo':
+        _addRandomBasicSpell();
+      case 'meio_dragao':
+        _addSpellById('bola_de_fogo', 3);
+    }
+
+    if (heroClass.id == 'nobre') {
+      _addRandomBasicSpell();
+    } else if (heroClass.id == 'estudante') {
+      for (var i = 0; i < 3; i++) {
+        _addRandomBasicSpell();
+      }
+    }
+  }
+
+  void _addRandomBasicSpell() {
+    final s = repo.basicSpellBy1d6(dice.d6());
+    _addSpell(s, 1);
+  }
+
+  void _addSpellById(String id, int uses) {
+    final s = repo.spellById(id);
+    if (s != null) _addSpell(s, uses);
+  }
+
+  void _addSpell(SpellDef spell, int uses) {
+    for (final slot in spells) {
+      if (slot.spell.id == spell.id) {
+        slot.usesRemaining += uses;
+        slot.maxUses += uses;
+        return;
+      }
+    }
+    spells.add(SpellSlot(spell: spell, usesRemaining: uses, maxUses: uses));
+  }
+
+  void _enterFloor(int depth) {
+    currentDepth = depth;
+    monsters.clear();
+    final isBossFloor = dungeon.hasBoss && depth >= 3;
+    final map = DungeonGridMap(depth: depth);
+    final startSeg = map.buildEntrance(isBossFloor: isBossFloor);
+    floors[depth] = map;
+    currentMap = map;
+
+    if (isBossFloor) {
+      heroPos = GridPoint(startSeg.center.x, startSeg.center.y + 3);
+      _spawnBoss(startSeg);
+    } else {
+      heroPos = startSeg.center;
+    }
+
+    _recomputeFov();
+  }
+
+  void _spawnBoss(RoomSegment bossSeg) {
+    if (dungeon.bosses.isEmpty) return;
+    final boss = dungeon.bosses.firstWhere(
+      (b) => b.roll == dice.d6(),
+      orElse: () => dungeon.bosses.first,
+    );
+    _log('SALA FINAL! ${boss.description}');
+    for (var i = 0; i < boss.count; i++) {
+      final offset = GridPoint((i % 3) - 1, -1 - (i ~/ 3));
+      final p = bossSeg.center + offset;
+      monsters.add(
+        MonsterEntity(
+          id: _nextMonsterId++,
+          name: boss.name,
+          maxHp: boss.hp,
+          damage: boss.damage,
+          traits: boss.traits,
+          pos: currentMap.isWalkable(p) ? p : bossSeg.center,
+          isBoss: true,
+        ),
+      );
+    }
+  }
+
+  void _recomputeFov() {
+    final radius = torches > 0 || hasLantern ? 6 : 2;
+    FieldOfView.compute(currentMap, heroPos, radius);
+  }
+
+  /// Interação principal por toque/clique no tile (estilo Shattered Pixel Dungeon).
+  void handleTileTap(GridPoint target) {
+    if (status != RunStatus.playing || pendingDoorChoice != null) return;
+    if (!currentMap.inBounds(target)) return;
+
+    // 1. Se tocou em um monstro vivo adjacente -> atacar!
+    final targetMonster = _monsterAt(target);
+    if (targetMonster != null && targetMonster.isAlive) {
+      if (heroPos.chebyshevTo(target) <= 1) {
+        _playerAttackMonster(targetMonster);
+        notifyListeners();
+        return;
+      }
+      // Caminha 1 passo em direção ao monstro
+      final path = Pathfinding.findPath(
+        currentMap,
+        heroPos,
+        target,
+        blocked: _occupiedByMonsters(except: targetMonster.pos),
+        allowGoalNonWalkable: true,
+      );
+      if (path.isNotEmpty) {
+        _stepHeroTo(path.first);
+        notifyListeners();
+      }
+      return;
+    }
+
+    // 2. Se tocou em porta adjacente -> verificar/abrir!
+    final tile = currentMap.tileAt(target);
+    if ((tile == TileType.doorUnchecked || tile == TileType.doorLocked) &&
+        heroPos.manhattanTo(target) == 1) {
+      _interactWithDoor(target);
+      notifyListeners();
+      return;
+    }
+
+    // 3. Se tocou em baú adjacente ou sob os pés -> abrir baú!
+    if (tile == TileType.chest && heroPos.chebyshevTo(target) <= 1) {
+      _openChest(target);
+      notifyListeners();
+      return;
+    }
+
+    // 4. Se tocou na escadaria de descida sob os pés ou adjacente -> descer andar!
+    if (tile == TileType.stairsDown && heroPos.chebyshevTo(target) <= 1) {
+      if (hasActiveCombat) {
+        _log('Derrote os monstros visíveis antes de descer a escadaria!');
+      } else {
+        _log('Você desce para o nível ${currentDepth + 1}...');
+        _enterFloor(currentDepth + 1);
+      }
+      notifyListeners();
+      return;
+    }
+
+    // 5. Movimento por pathfinding A* (1 passo por toque para manter controle tático por turno)
+    final path = Pathfinding.findPath(
+      currentMap,
+      heroPos,
+      target,
+      blocked: _occupiedByMonsters(),
+      allowGoalNonWalkable: tile == TileType.doorUnchecked || tile == TileType.doorLocked,
+    );
+    if (path.isNotEmpty) {
+      final next = path.first;
+      final nextTile = currentMap.tileAt(next);
+      if (nextTile == TileType.doorUnchecked || nextTile == TileType.doorLocked) {
+        _interactWithDoor(next);
+      } else {
+        _stepHeroTo(next);
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Move o herói em uma direção cardinal (teclado WASD / setas).
+  void moveByDelta(int dx, int dy) {
+    handleTileTap(GridPoint(heroPos.x + dx, heroPos.y + dy));
+  }
+
+  void _stepHeroTo(GridPoint next) {
+    if (paralyzedTurns > 0) {
+      paralyzedTurns--;
+      _log('Você está paralisado e perde o turno!');
+      _monstersTurn();
+      return;
+    }
+
+    heroPos = next;
+    _recomputeFov();
+
+    final tile = currentMap.tileAt(heroPos);
+    if (tile == TileType.chest) {
+      _openChest(heroPos);
+    }
+
+    if (hasActiveCombat && !stealthActive) {
+      _monstersTurn();
+    }
+  }
+
+  void _interactWithDoor(GridPoint doorPos) {
+    final door = currentMap.doors[doorPos];
+    if (door == null) return;
+
+    final tile = currentMap.tileAt(doorPos);
+    if (tile == TileType.doorLocked) {
+      pendingDoorChoice = PendingDoorChoice(
+        door: door,
+        message: 'Esta porta está TRANCADA. Escolha como abrir:',
+      );
+      return;
+    }
+
+    // Regra NoteQuest: Tabela Abrindo uma Porta (1d6)
+    final roll = dice.d6();
+    if (roll == 1) {
+      _log('Porta (1d6 = 1): Você ativou uma ARMADILHA!');
+      _triggerTrap();
+      if (status == RunStatus.playing) {
+        _openDoorAndGenerate(door, broken: false, loud: true);
+      }
+    } else if (roll == 2 || roll == 3) {
+      currentMap.setTile(doorPos, TileType.doorLocked);
+      _log('Porta (1d6 = $roll): Trancada!');
+      pendingDoorChoice = PendingDoorChoice(
+        door: door,
+        message: 'A porta está trancada (1d6 = $roll). Como deseja abrir?',
+      );
+    } else {
+      _log('Porta (1d6 = $roll): Destrancada!');
+      _openDoorAndGenerate(door, broken: false, loud: false);
+    }
+  }
+
+  /// Resolve a escolha de porta trancada: 'lockpick', 'break', 'key', ou 'cancel'.
+  void resolveLockedDoor(String action) {
+    final choice = pendingDoorChoice;
+    pendingDoorChoice = null;
+    if (choice == null) return;
+
+    if (action == 'cancel') {
+      notifyListeners();
+      return;
+    }
+
+    if (action == 'key' && (keys > 0 || hasMasterKey)) {
+      if (!hasMasterKey) keys--;
+      _log(hasMasterKey
+          ? 'Você usa a Chave-Mestra e destranca a porta silenciosamente.'
+          : 'Você usa uma Chave e destranca a porta.');
+      _openDoorAndGenerate(choice.door, broken: false, loud: false);
+    } else if (action == 'lockpick') {
+      if (heroClass.id == 'chaveiro') {
+        _log('Chaveiro: você abre a fechadura sem gastar tochas!');
+      } else {
+        _consumeTorch('Você gasta 1 tocha para abrir a fechadura.');
+        if (status != RunStatus.playing) {
+          notifyListeners();
+          return;
+        }
+      }
+      _openDoorAndGenerate(choice.door, broken: false, loud: false);
+    } else if (action == 'break') {
+      _log('Você QUEBRA a porta com estrondo! Os monstros atrás dela estão em alerta!');
+      if (heroClass.id == 'lenhador' && dice.d6() == 6) {
+        torches = min(10, torches + 1);
+        _log('Lenhador: você aproveita a madeira da porta (+1 Tocha)!');
+      }
+      _openDoorAndGenerate(choice.door, broken: true, loud: true);
+    }
+
+    notifyListeners();
+  }
+
+  void _openDoorAndGenerate(DoorInfo door, {required bool broken, required bool loud}) {
+    currentMap.setTile(door.pos, broken ? TileType.doorBroken : TileType.doorOpen);
+    stealthActive = false;
+
+    if (door.toSegmentId == null) {
+      final fromSeg = currentMap.segments.firstWhere(
+        (s) => s.id == door.fromSegmentId,
+        orElse: () => currentMap.segments.first,
+      );
+      final tableKey = switch (fromSeg.kind) {
+        SegmentKind.stairs => 'from_stairs',
+        SegmentKind.corridor => 'from_corridor',
+        _ => 'from_room',
+      };
+      final segTable = dungeon.segments[tableKey] ?? dungeon.segments.values.first;
+      final segRoll = dice.d6();
+      final segEntry = segTable.firstWhere(
+        (e) => e.roll.matches(segRoll),
+        orElse: () => segTable.first,
+      );
+
+      final newSeg = currentMap.carveSegmentBehindDoor(door, segEntry.text, _rng);
+      _log('Novo segmento: ${segEntry.text}');
+
+      if (newSeg != null && newSeg.kind == SegmentKind.room) {
+        _populateRoom(newSeg, loud: loud);
+      }
+    }
+
+    _recomputeFov();
+    if (loud && hasActiveCombat) {
+      _log('Os monstros atacam primeiro!');
+      _monstersTurn();
+    }
+  }
+
+  void _populateRoom(RoomSegment room, {required bool loud}) {
+    // 1. Conteúdo (2d6)
+    final contentRoll = dice.rollNd6(2);
+    final contentEntry = dungeon.content.firstWhere(
+      (e) => e.roll.matches(contentRoll),
+      orElse: () => dungeon.content.first,
+    );
+    room.contentText = contentEntry.text;
+    room.canHaveSecret = contentEntry.canHaveSecret;
+    _log('Conteúdo (2d6 = $contentRoll): ${contentEntry.text}');
+
+    final lower = contentEntry.text.toLowerCase();
+    if (lower.contains('baú')) {
+      currentMap.setTile(room.center, TileType.chest);
+    } else if (lower.contains('moedas')) {
+      final gained = dice.d6();
+      coins += gained;
+      _log('Você coleta $gained moedas na sala.');
+    } else if (lower.contains('tesouro')) {
+      final qty = lower.contains('2d6') ? dice.rollNd6(2) : (lower.contains('1d6') ? dice.d6() : 1);
+      for (var i = 0; i < qty; i++) {
+        _grantTreasure();
+      }
+    } else if (lower.contains('pergaminho')) {
+      final qty = dice.d6();
+      for (var i = 0; i < qty; i++) {
+        _addRandomBasicSpell();
+      }
+      _log('Você encontra $qty pergaminho(s) de Magia Básica!');
+    }
+
+    // 2. Monstros (2d6)
+    final monsterRoll = dice.rollNd6(2);
+    final template = dungeon.monsters.firstWhere(
+      (m) => m.roll.matches(monsterRoll),
+      orElse: () => dungeon.monsters.first,
+    );
+
+    if (template.isNone) {
+      _log('Nenhum monstro nesta sala (2d6 = $monsterRoll).');
+      return;
+    }
+
+    final count = max(1, dice.eval(template.countExpr));
+    _log('Inimigos (2d6 = $monsterRoll): $count x ${template.name} (${template.hp} PV; Dano ${template.damage})!');
+
+    for (var i = 0; i < count; i++) {
+      final spawnPos = _findFreeTileInRoom(room);
+      monsters.add(
+        MonsterEntity(
+          id: _nextMonsterId++,
+          name: template.name,
+          maxHp: template.hp,
+          damage: template.damage,
+          traits: template.traits,
+          pos: spawnPos,
+          alerted: true,
+        ),
+      );
+    }
+  }
+
+  GridPoint _findFreeTileInRoom(RoomSegment room) {
+    for (var attempt = 0; attempt < 25; attempt++) {
+      final px = room.x + _rng.nextInt(room.width);
+      final py = room.y + _rng.nextInt(room.height);
+      final p = GridPoint(px, py);
+      if (currentMap.isWalkable(p) &&
+          p != heroPos &&
+          _monsterAt(p) == null) {
+        return p;
+      }
+    }
+    return room.center;
+  }
+
+  /// Combate corpo-a-corpo do jogador com todas as regras e traços do NoteQuest.
+  void _playerAttackMonster(MonsterEntity target) {
+    if (paralyzedTurns > 0) {
+      paralyzedTurns--;
+      _log('Você está paralisado e não pode atacar!');
+      _monstersTurn();
+      return;
+    }
+
+    stealthActive = false;
+
+    // Regra de Duas Mãos sem fonte de luz extra
+    var damageExpr = equippedWeapon.damage;
+    if (equippedWeapon.twoHanded && !hasLantern) {
+      if (race.id == 'rinoceroide') {
+        damageExpr = '1d6';
+        _log('Sem lanterna para arma de Duas Mãos — atacando com chifre (1d6)!');
+      } else {
+        damageExpr = '1d6-2';
+        _log('Arma de Duas Mãos sem Lamparina (uma mão segura a tocha)! Ataque improvisado (1d6-2).');
+      }
+    }
+
+    final roll = dice.evalDetailed(damageExpr);
+    var dmg = roll.total + furyBonusDamage;
+
+    // Bônus de classe Coveiro contra Mortos-Vivos
+    if (heroClass.id == 'coveiro' && target.hasTrait('Morto-Vivo')) {
+      dmg += 2;
+    }
+
+    // Traço: Ponto Fraco (6 no dado = dobro de dano)
+    if (target.hasTrait('Ponto Fraco') && roll.rawDie == 6) {
+      dmg *= 2;
+      _log('CRÍTICO! Ponto Fraco de ${target.name}: dano dobrado!');
+    }
+
+    // Traço: Intangível (ignora dano par)
+    if (target.hasTrait('Intangível') && dmg.isEven) {
+      _log('${target.name} é Intangível e ignora o dano par ($dmg)!');
+      dmg = 0;
+    }
+
+    // Traço: Corpo de Pedra (ignora dano <= 3)
+    if (target.hasTrait('Corpo de Pedra') && dmg <= 3 && dmg > 0) {
+      _log('${target.name} (Corpo de Pedra) ignora $dmg de dano!');
+      dmg = 0;
+    }
+
+    target.hp -= dmg;
+    _log('Você ataca ${target.name} (dado: ${roll.rawDie}) causando $dmg de dano.');
+
+    // Triggers de "quando cair 1 no dado de dano"
+    if (roll.rawDie == 1 && target.isAlive) {
+      _triggerMonsterRollOneTraits(target);
+    }
+
+    if (!target.isAlive) {
+      _handleMonsterDefeated(target);
+    }
+
+    if (status == RunStatus.playing) {
+      _monstersTurn();
+    }
+  }
+
+  void _triggerMonsterRollOneTraits(MonsterEntity m) {
+    if (m.hasTrait('Explosivo')) {
+      final explosionDmg = max(1, m.hp);
+      m.hp = 0;
+      _log('BOOM! ${m.name} explode causando $explosionDmg de dano!');
+      _applyDamageToHero(explosionDmg, ignoreArmor: false, source: '${m.name} (Explosão)');
+    }
+    if (m.hasTrait('Fogo')) {
+      m.pendingBonusDamage += 10;
+      _log('${m.name} prepara ataque de Fogo (+10 dano no próximo turno)!');
+    }
+    if (m.hasTrait('Horda')) {
+      final seg = currentMap.segmentAt(m.pos);
+      final pos = seg != null ? _findFreeTileInRoom(seg) : m.pos;
+      monsters.add(MonsterEntity(
+        id: _nextMonsterId++,
+        name: 'Orc (Horda)',
+        maxHp: 6,
+        damage: 3,
+        traits: const [],
+        pos: pos,
+      ));
+      _log('HORDA! Um Orc (6 PV; Dano 3) entra na sala!');
+    }
+    if (m.hasTrait('Magia')) {
+      final bonus = dice.d6();
+      m.pendingBonusDamage += bonus;
+      _log('${m.name} conjura Magia (+$bonus de dano no próximo ataque)!');
+    }
+    if (m.hasTrait('Morte Súbita')) {
+      m.pendingInstantKill = true;
+      _log('PERIGO! ${m.name} prepara golpe de Morte Súbita!');
+    }
+    if (m.hasTrait('Necromancia')) {
+      final seg = currentMap.segmentAt(m.pos);
+      final pos = seg != null ? _findFreeTileInRoom(seg) : m.pos;
+      monsters.add(MonsterEntity(
+        id: _nextMonsterId++,
+        name: 'Esqueleto',
+        maxHp: 4,
+        damage: 1,
+        traits: const ['Morto-Vivo'],
+        pos: pos,
+      ));
+      _log('NECROMANCIA! Surge um Esqueleto (4 PV; Dano 1; Morto-Vivo)!');
+    }
+    if (m.hasTrait('Regeneração')) {
+      m.hp = min(m.maxHp, m.hp + 6);
+      _log('${m.name} regenera 6 PV (agora ${m.hp}/${m.maxHp})!');
+    }
+    if (m.hasTrait('Paralisar')) {
+      final turns = dice.d6();
+      paralyzedTurns += turns;
+      _log('${m.name} te paralisa por $turns turno(s)!');
+    }
+  }
+
+  void _handleMonsterDefeated(MonsterEntity m) {
+    // Traço: Morto-Vivo (1d6 == 1 volta com 1 PV)
+    if (m.hasTrait('Morto-Vivo') && dice.d6() == 1) {
+      m.hp = 1;
+      _log('${m.name} (Morto-Vivo) se ergue novamente com 1 PV!');
+      return;
+    }
+
+    _log('${m.name} foi derrotado!');
+
+    // Vantagem Homem-Gosma
+    if (race.id == 'homem_gosma') {
+      hp = maxHp;
+      _log('Homem-Gosma: você engolfa o corpo e recupera todos os PV!');
+    }
+
+    // Traço: Espólios
+    if (m.hasTrait('Espólios')) {
+      final r = dice.d6();
+      if (r == 6) {
+        _log('Espólios (6): você achou 1 Tesouro!');
+        _grantTreasure();
+      } else if (r == 5) {
+        keys++;
+        _log('Espólios (5): você achou 1 Chave!');
+      } else {
+        coins++;
+        _log('Espólios ($r): você achou 1 moeda.');
+      }
+    }
+
+    // Vitória se todos os chefes da Sala Final foram derrotados
+    if (m.isBoss && aliveMonsters.where((x) => x.isBoss).isEmpty) {
+      final lootCount = dice.rollNd6(2);
+      _log('VITÓRIA! Chefe derrotado! Você conquista $lootCount Tesouros!');
+      for (var i = 0; i < lootCount; i++) {
+        _grantTreasure();
+      }
+      furyBonusDamage = 0;
+      status = RunStatus.victory;
+    } else if (!hasActiveCombat) {
+      furyBonusDamage = 0;
+    }
+  }
+
+  void _monstersTurn() {
+    final active = aliveMonsters
+        .where((m) =>
+            m.alerted &&
+            currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible)
+        .toList();
+
+    for (final m in active) {
+      if (status != RunStatus.playing) break;
+      if (m.skipTurns > 0) {
+        m.skipTurns--;
+        _log('${m.name} está congelado/atordoado e não ataca.');
+        continue;
+      }
+
+      if (m.pos.chebyshevTo(heroPos) <= 1) {
+        if (m.pendingInstantKill) {
+          m.pendingInstantKill = false;
+          _killHero('Morte Súbita de ${m.name}');
+          return;
+        }
+        final dmg = m.damage + m.pendingBonusDamage;
+        m.pendingBonusDamage = 0;
+        _applyDamageToHero(
+          dmg,
+          ignoreArmor: m.hasTrait('Veneno'),
+          source: m.name,
+        );
+      } else {
+        // Move 1 passo em direção ao herói (estilo SPD)
+        final path = Pathfinding.findPath(
+          currentMap,
+          m.pos,
+          heroPos,
+          blocked: _occupiedByMonsters(except: m.pos),
+          allowGoalNonWalkable: true,
+        );
+        if (path.isNotEmpty && path.first != heroPos) {
+          m.pos = path.first;
+        }
+      }
+    }
+  }
+
+  void _applyDamageToHero(int amount, {required bool ignoreArmor, required String source}) {
+    if (amount <= 0) return;
+    var remaining = amount;
+
+    if (!ignoreArmor && equippedArmor.isNotEmpty) {
+      final destroyed = <String>[];
+      for (final entry in equippedArmor.entries) {
+        if (remaining <= 0) break;
+        final piece = entry.value;
+        if (piece.currentHp <= 0) continue;
+        final absorbed = min(piece.currentHp, remaining);
+        piece.currentHp -= absorbed;
+        remaining -= absorbed;
+        if (piece.currentHp <= 0) {
+          destroyed.add(entry.key);
+          _log('Sua armadura (${piece.name}) foi DESTRUÍDA!');
+        }
+      }
+      for (final k in destroyed) {
+        equippedArmor.remove(k);
+      }
+    }
+
+    if (remaining > 0) {
+      hp -= remaining;
+      _log('$source causa $remaining de dano${ignoreArmor ? " (Veneno ignora armadura!)" : ""}. PV: ${max(0, hp)}/$maxHp.');
+    } else {
+      _log('Sua armadura absorveu todo o ataque de $source ($amount de dano).');
+    }
+
+    if (hp <= 0) {
+      _killHero('Morto por $source');
+    }
+  }
+
+  void _triggerTrap() {
+    if (ignoreNextTrap) {
+      ignoreNextTrap = false;
+      _log('Poção da Sorte: você ignorou a armadilha!');
+      return;
+    }
+
+    final roll = dice.d6();
+    final trap = dungeon.traps.firstWhere(
+      (t) => t.roll.matches(roll),
+      orElse: () => dungeon.traps.first,
+    );
+    _log('Armadilha (1d6 = $roll): ${trap.text}');
+    final lower = trap.text.toLowerCase();
+
+    if (lower.contains('nada acontece') || lower.contains('click')) return;
+
+    if (lower.contains('lâmina') && lower.contains('teto')) {
+      final check = dice.d6();
+      if (check == 1) {
+        _killHero('Decapitado por lâmina de teto');
+      } else if (check == 2) {
+        armsLost++;
+        _log('Lâmina (1d6 = 2): Você perdeu um braço!');
+      } else {
+        _log('Lâmina (1d6 = $check): Você escapou por um triz!');
+      }
+    } else if (lower.contains('fosso') || lower.contains('tocha')) {
+      _consumeTorch('Você gasta 1 tocha para sair da armadilha.');
+    } else {
+      final dmgMatch = RegExp(r'\((\d+)\s*de\s*dano\)').firstMatch(lower);
+      if (dmgMatch != null) {
+        final dmg = int.parse(dmgMatch.group(1)!);
+        _applyDamageToHero(dmg, ignoreArmor: false, source: 'Armadilha');
+      }
+    }
+  }
+
+  void _openChest(GridPoint pos) {
+    currentMap.setTile(pos, TileType.chestOpened);
+    final d1 = dice.d6();
+    final d2 = dice.d6();
+    if (d1 == 1 && d2 == 1) {
+      _log('Baú (1 e 1): Vazio e ativou uma ARMADILHA!');
+      _triggerTrap();
+      return;
+    }
+    final gainedCoins = max(d1, d2);
+    final treasures = min(d1, d2);
+    coins += gainedCoins;
+    _log('Baú ($d1 e $d2): +$gainedCoins moedas e $treasures Tesouro(s)!');
+    for (var i = 0; i < treasures; i++) {
+      _grantTreasure();
+    }
+  }
+
+  void _grantTreasure() {
+    final table = dungeon.rewards['tesouro'];
+    if (table == null || table.isEmpty) return;
+    final r = dice.d6();
+    final entry = table.firstWhere((e) => e.roll.matches(r), orElse: () => table.first);
+    final text = entry.text;
+    final lower = text.toLowerCase();
+
+    if (lower.contains('coluna maravilha')) {
+      _grantFromRewardColumn('maravilha', 'wonder');
+      return;
+    }
+    if (lower.contains('coluna item mágico')) {
+      _grantFromRewardColumn('item_magico', 'magic');
+      return;
+    }
+    if (lower.contains('tabela arma') && dungeon.weapons.isNotEmpty) {
+      final w = dungeon.weapons[dice.d6().clamp(1, dungeon.weapons.length) - 1];
+      _addToBackpack(BackpackItem(
+        name: w.name,
+        description: 'Dano ${w.damage}${w.twoHanded ? " (Duas Mãos)" : ""}',
+        kind: 'weapon',
+        weapon: w,
+      ));
+      return;
+    }
+    if (lower.contains('poção de vida')) {
+      _addToBackpack(const BackpackItem(
+        name: 'Poção de Vida',
+        description: 'Recupera todos os PV.',
+        kind: 'potion_hp',
+      ));
+      return;
+    }
+    if (lower.contains('poção de magia') || lower.contains('poção de mana')) {
+      _addToBackpack(const BackpackItem(
+        name: 'Poção de Magia',
+        description: 'Recupera todos os usos de Magia.',
+        kind: 'potion_mana',
+      ));
+      return;
+    }
+    if (lower.contains('pergaminho mágico')) {
+      final spell = repo.basicSpellBy1d6(dice.d6());
+      _addToBackpack(BackpackItem(
+        name: 'Pergaminho: ${spell.name}',
+        description: spell.effect,
+        kind: 'scroll',
+        scrollSpell: spell,
+      ));
+      return;
+    }
+    if (lower.contains('jóia')) {
+      final val = dice.rollNd6(2) * 10;
+      _addToBackpack(BackpackItem(
+        name: 'Jóia Valiosa',
+        description: 'Vale $val moedas na cidade.',
+        kind: 'treasure',
+        sellValue: val,
+      ));
+      return;
+    }
+
+    _addToBackpack(BackpackItem(
+      name: text.split('(').first.trim(),
+      description: text,
+      kind: 'treasure',
+      sellValue: 3,
+    ));
+  }
+
+  void _grantFromRewardColumn(String col, String kind) {
+    final table = dungeon.rewards[col];
+    if (table == null || table.isEmpty) return;
+    final entry = table[dice.d6() - 1];
+    final lower = entry.text.toLowerCase();
+
+    if (lower.contains('chave mestra')) {
+      hasMasterKey = true;
+      _log('Maravilha: você encontrou a CHAVE-MESTRA!');
+      return;
+    }
+    if (lower.contains('lamparina')) {
+      hasLantern = true;
+      _log('Maravilha: você encontrou uma LAMPARINA (mãos livres)!');
+      return;
+    }
+    if (lower.contains('safira da magia')) {
+      _addRandomBasicSpell();
+      _log('Safira da Magia: você aprendeu uma nova Magia Básica!');
+      return;
+    }
+
+    _addToBackpack(BackpackItem(
+      name: entry.text.split('(').first.trim(),
+      description: entry.text,
+      kind: kind,
+    ));
+  }
+
+  void _addToBackpack(BackpackItem item) {
+    if (backpack.length >= 10) {
+      _log('Mochila cheia (10/10)! ${item.name} ficou no chão.');
+      return;
+    }
+    backpack.add(item);
+    _log('Item obtido: ${item.name}.');
+  }
+
+  /// Ação especial: Procurar Passagem Secreta (1 tocha).
+  void searchSecretPassage() {
+    if (status != RunStatus.playing) return;
+    final seg = currentMap.segmentAt(heroPos);
+    if (seg == null || !seg.canHaveSecret || seg.secretSearched) {
+      _log('Não há indícios de passagem secreta nesta sala.');
+      notifyListeners();
+      return;
+    }
+
+    _consumeTorch('Você procura passagens secretas (1 tocha)...');
+    if (status != RunStatus.playing) {
+      notifyListeners();
+      return;
+    }
+
+    seg.secretSearched = true;
+    final roll = race.id == 'anao' ? dice.d6Advantage() : dice.d6();
+    final entry = dungeon.secretPassage.firstWhere(
+      (e) => e.roll.matches(roll),
+      orElse: () => dungeon.secretPassage.first,
+    );
+    _log('Passagem Secreta (1d6 = $roll): ${entry.text}');
+
+    final lower = entry.text.toLowerCase();
+    if (lower.contains('armadilha')) {
+      _triggerTrap();
+    } else if (lower.contains('baú')) {
+      currentMap.setTile(heroPos, TileType.chest);
+      _openChest(heroPos);
+    } else if (lower.contains('escadaria')) {
+      currentMap.setTile(seg.center, TileType.stairsDown);
+      _log('Uma escadaria secreta se revelou no centro da sala!');
+    }
+    notifyListeners();
+  }
+
+  /// Ação especial: Mover em Silêncio (1 tocha).
+  void attemptStealth() {
+    if (status != RunStatus.playing) return;
+    final seg = currentMap.segmentAt(heroPos);
+    if (seg != null && seg.isBossRoom) {
+      _log('Você não pode mover em silêncio na Sala Final!');
+      notifyListeners();
+      return;
+    }
+    _consumeTorch('Você tenta Mover em Silêncio (1 tocha)...');
+    if (status != RunStatus.playing) {
+      notifyListeners();
+      return;
+    }
+
+    final visibleMonsters = aliveMonsters
+        .where((m) => currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible)
+        .toList();
+    var detected = false;
+    for (final _ in visibleMonsters) {
+      final r = race.id == 'pequenino' ? dice.d6Advantage() : dice.d6();
+      if (r == 1) detected = true;
+    }
+
+    if (detected) {
+      stealthActive = false;
+      _log('Você fez barulho! Os monstros te detectaram e atacam!');
+      _monstersTurn();
+    } else {
+      stealthActive = true;
+      _log('Sucesso! Você está oculto nas sombras.');
+    }
+    notifyListeners();
+  }
+
+  /// Conjura uma magia da lista do personagem.
+  void castSpell(SpellSlot slot) {
+    if (status != RunStatus.playing || slot.usesRemaining <= 0) return;
+    slot.usesRemaining--;
+
+    switch (slot.spell.id) {
+      case 'cura':
+        hp = min(maxHp, hp + 5);
+        _log('Magia Cura: +5 PV ($hp/$maxHp).');
+      case 'luz':
+        torches = min(10, torches + 1);
+        _log('Magia Luz: globo mágico criado (+1 Tocha).');
+      case 'teletransporte':
+        heroPos = currentMap.segments.first.center;
+        _recomputeFov();
+        _log('Magia Teletransporte: você retornou à entrada do andar!');
+      case 'raio_de_gelo':
+        final target = _nearestVisibleMonster();
+        if (target != null) {
+          target.hp -= 4;
+          target.skipTurns += 1;
+          _log('Raio de Gelo atinge ${target.name} (4 dano + congelado 1 turno)!');
+          if (!target.isAlive) _handleMonsterDefeated(target);
+        } else {
+          _log('Raio de Gelo disparado no vazio.');
+        }
+      case 'relampago':
+        final target = _nearestVisibleMonster();
+        if (target != null) {
+          target.hp -= 6;
+          _log('Relâmpago atinge ${target.name} causando 6 de dano!');
+          if (!target.isAlive) _handleMonsterDefeated(target);
+        }
+      case 'bola_de_fogo':
+        final targets = aliveMonsters
+            .where((m) => currentMap.visibility[m.pos.y][m.pos.x] == VisibilityState.visible)
+            .toList();
+        _log('Bola de Fogo explode atingindo ${targets.length} inimigo(s) com 5 de dano!');
+        for (final t in targets) {
+          t.hp -= 5;
+          if (!t.isAlive) _handleMonsterDefeated(t);
+        }
+      default:
+        _log('Você conjura ${slot.spell.name}: ${slot.spell.effect}');
+    }
+
+    if (status == RunStatus.playing && hasActiveCombat) {
+      _monstersTurn();
+    }
+    notifyListeners();
+  }
+
+  /// Usa ou equipa um item da mochila.
+  void useBackpackItem(int index) {
+    if (index < 0 || index >= backpack.length) return;
+    final item = backpack[index];
+
+    if (item.kind == 'potion_hp') {
+      hp = maxHp;
+      backpack.removeAt(index);
+      _log('Você bebeu Poção de Vida e recuperou todos os PV ($hp/$maxHp)!');
+    } else if (item.kind == 'potion_mana') {
+      for (final s in spells) {
+        s.usesRemaining = s.maxUses;
+      }
+      backpack.removeAt(index);
+      _log('Você bebeu Poção de Magia e recarregou todas as magias!');
+    } else if (item.kind == 'scroll' && item.scrollSpell != null) {
+      _addSpell(item.scrollSpell!, 1);
+      backpack.removeAt(index);
+      _log('Pergaminho lido: +1 uso de ${item.scrollSpell!.name}!');
+    } else if (item.weapon != null) {
+      final old = equippedWeapon;
+      equippedWeapon = item.weapon!;
+      backpack[index] = BackpackItem(
+        name: old.name,
+        description: 'Dano ${old.damage}',
+        kind: 'weapon',
+        weapon: old,
+      );
+      _log('Equipou ${equippedWeapon.name} (${equippedWeapon.damage}).');
+    } else if (item.armor != null) {
+      final a = item.armor!;
+      equippedArmor[a.slot] = a;
+      backpack.removeAt(index);
+      _log('Equipou ${a.name} (${a.currentHp} PV).');
+    } else if (item.name.toLowerCase().contains('fúria')) {
+      furyBonusDamage += 2;
+      backpack.removeAt(index);
+      _log('Poção da Fúria: +2 de dano até o final do combate!');
+    } else if (item.name.toLowerCase().contains('sorte')) {
+      ignoreNextTrap = true;
+      backpack.removeAt(index);
+      _log('Poção da Sorte: a próxima armadilha será ignorada!');
+    } else {
+      _log('${item.name}: ${item.description}');
+    }
+    notifyListeners();
+  }
+
+  /// Ir à Cidade (regra: caminho livre / sem combate ativo).
+  void travelToCity() {
+    if (hasActiveCombat) {
+      _log('Derrote ou fuja dos monstros antes de sair para a cidade!');
+      notifyListeners();
+      return;
+    }
+    status = RunStatus.inCity;
+    _log('Você retornou à Cidade em segurança.');
+    notifyListeners();
+  }
+
+  void returnToDungeonFromCity() {
+    status = RunStatus.playing;
+    _consumeTorch('Você retorna à masmorra (1 tocha).');
+    notifyListeners();
+  }
+
+  void cityRest() {
+    if (coins < 1) return;
+    coins--;
+    hp = maxHp;
+    for (final s in spells) {
+      s.usesRemaining = s.maxUses;
+    }
+    _log('Cidade: você descansou e recuperou PV e Magias (-1 moeda).');
+    notifyListeners();
+  }
+
+  void cityBuyTorch() {
+    if (coins < 1 || torches >= 10) return;
+    coins--;
+    torches++;
+    _log('Cidade: comprou 1 Tocha ($torches/10).');
+    notifyListeners();
+  }
+
+  void cityRepairArmor() {
+    if (coins < 1 || equippedArmor.isEmpty) return;
+    coins--;
+    for (final a in equippedArmor.values) {
+      a.currentHp = a.maxHp;
+    }
+    _log('Cidade: armadura reparada (-1 moeda).');
+    notifyListeners();
+  }
+
+  void citySellItem(int index) {
+    if (index < 0 || index >= backpack.length) return;
+    final item = backpack.removeAt(index);
+    var value = item.sellValue ?? (item.kind == 'magic' ? max(1, dice.d6() - 1) : 1);
+    if (race.id == 'povo_gato') value *= 2;
+    coins += value;
+    _log('Cidade: vendeu ${item.name} por $value moeda(s).');
+    notifyListeners();
+  }
+
+  void _consumeTorch(String reason) {
+    torches--;
+    _log(reason);
+    if (torches <= 0 && !hasLantern) {
+      if (heroClass.id == 'minerador' && !hasActiveCombat) {
+        _log('Minerador: suas tochas acabaram, mas você conhece a saída e escapa para a cidade!');
+        torches = 0;
+        status = RunStatus.inCity;
+        return;
+      }
+      _killHero('Devorado pela Escuridão (0 tochas)');
+    }
+  }
+
+  void _killHero(String reason) {
+    hp = 0;
+    status = RunStatus.dead;
+    causeOfDeath = reason;
+    _log('VOCÊ MORREU: $reason.');
+    cemetery.insert(
+      0,
+      CemeteryEntry(
+        heroName: heroName,
+        raceAndClass: '${race.name} ${heroClass.name}',
+        dungeonName: dungeonTitle,
+        causeOfDeath: reason,
+      ),
+    );
+  }
+
+  MonsterEntity? _monsterAt(GridPoint p) {
+    for (final m in monsters) {
+      if (m.isAlive && m.pos == p) return m;
+    }
+    return null;
+  }
+
+  MonsterEntity? _nearestVisibleMonster() {
+    MonsterEntity? best;
+    var bestDist = 1 << 30;
+    for (final m in aliveMonsters) {
+      if (currentMap.visibility[m.pos.y][m.pos.x] != VisibilityState.visible) {
+        continue;
+      }
+      final d = heroPos.manhattanTo(m.pos);
+      if (d < bestDist) {
+        bestDist = d;
+        best = m;
+      }
+    }
+    return best;
+  }
+
+  Set<GridPoint> _occupiedByMonsters({GridPoint? except}) {
+    final set = <GridPoint>{};
+    for (final m in aliveMonsters) {
+      if (m.pos != except) set.add(m.pos);
+    }
+    return set;
+  }
+
+  void _log(String msg) {
+    combatLog.insert(0, msg);
+    if (combatLog.length > 80) {
+      combatLog.removeLast();
+    }
+  }
+}

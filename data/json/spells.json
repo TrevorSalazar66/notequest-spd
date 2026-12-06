@@ -1,0 +1,62 @@
+{
+  "basica": {
+    "dice": "1d6",
+    "entries": [
+      { "roll": 1, "id": "cura", "name": "Cura", "effect": "Recupera 5 PV." },
+      { "roll": 2, "id": "luz", "name": "Luz", "effect": "Cria um globo de luz que vale como uma Tocha." },
+      { "roll": 3, "id": "teletransporte", "name": "Teletransporte", "effect": "Te teletransporta para qualquer sala que já visitou. Pode ser usado para fugir de combate." },
+      { "roll": 4, "id": "raio_de_gelo", "name": "Raio de Gelo", "effect": "Ataque que causa 4 de dano e o oponente não atacará no próximo turno." },
+      { "roll": 5, "id": "relampago", "name": "Relâmpago", "effect": "Ataque que causa 6 de dano." },
+      { "roll": 6, "id": "bola_de_fogo", "name": "Bola de Fogo", "effect": "Ataque que causa 5 de dano em todos oponentes da sala onde estiver." }
+    ]
+  },
+  "natureza": {
+    "dice": "1d6",
+    "entries": [
+      { "roll": 1, "id": "cura_natural", "name": "Cura Natural", "effect": "Recupera 12 PV." },
+      { "roll": 2, "id": "vimes", "name": "Vimes", "effect": "Deixa um monstro sem atacar por 1d6 turnos." },
+      { "roll": 3, "id": "camuflagem", "name": "Camuflagem", "effect": "Pode ignorar um Evento gerado em um território de floresta ou pântano." },
+      { "roll": 4, "id": "criar_comida", "name": "Criar Comida", "effect": "Cria 2d6 Provisões." },
+      { "roll": 5, "id": "invocar_lobo", "name": "Invocar Lobo", "effect": "Invoca um Lobo (4 PV; Dano 2) para te ajudar até o final do combate." },
+      { "roll": 6, "id": "chuva_de_insetos", "name": "Chuva de Insetos", "effect": "Ataque que causa 7 de dano em todos oponentes." }
+    ]
+  },
+  "morte": {
+    "dice": "1d6",
+    "entries": [
+      { "roll": 1, "id": "corpo_etereo", "name": "Corpo Etéreo", "effect": "Até o final do combate, todo dano que você receber será reduzido em 1 ponto." },
+      { "roll": 2, "id": "absorver_alma", "name": "Absorver Alma", "effect": "Depois de um combate, recupere 5 PV para cada monstro morto." },
+      { "roll": 3, "id": "banir_mortos", "name": "Banir Mortos", "effect": "Destrói qualquer morto-vivo que esteja na mesma área que você." },
+      { "roll": 4, "id": "fogo_dos_mortos", "name": "Fogo dos Mortos", "effect": "Depois de um combate, você ganha 2 tochas para cada monstro que você matou." },
+      { "roll": 5, "id": "invocar_esqueleto", "name": "Invocar Esqueleto", "effect": "Invoca um Esqueleto (4 PV; Dano 1; Morto-Vivo) que ficará até você sair da masmorra." },
+      { "roll": 6, "id": "invocar_mortos", "name": "Invocar Mortos", "effect": "Invoca 1d6 Esqueletos (4 PV; Dano 1; Morto-Vivo) para te ajudar até o final do combate." }
+    ]
+  },
+  "elemental": {
+    "dice": "1d6",
+    "entries": [
+      { "roll": 1, "id": "invocar_elemental", "name": "Invocar Elemental", "effect": "Invoca um Elemental (3 PV; Dano 2) para te ajudar até o final do combate." },
+      { "roll": 2, "id": "armadura_de_pedra", "name": "Armadura de Pedra", "effect": "Cria uma peça de armadura com 5 PV. Se destrói depois que sair da masmorra." },
+      { "roll": 3, "id": "raio_de_gelo", "name": "Raio de Gelo", "effect": "Ataque que causa 4 de dano e o oponente não atacará no próximo turno." },
+      { "roll": 4, "id": "relampago", "name": "Relâmpago", "effect": "Ataque que causa 6 de dano." },
+      { "roll": 5, "id": "bola_de_fogo", "name": "Bola de Fogo", "effect": "Ataque que causa 5 de dano em todos oponentes." },
+      { "roll": 6, "id": "desmoronamento", "name": "Desmoronamento", "effect": "Uma sala de uma masmorra é completamente destruída com tudo dentro." }
+    ]
+  },
+  "avancada": {
+    "dice": "2d6",
+    "entries": [
+      { "roll": 2, "id": "chuva_de_insetos", "name": "Chuva de Insetos", "effect": "Ataque que causa 7 de dano em todos oponentes." },
+      { "roll": 3, "id": "abrir_portal", "name": "Abrir Portal", "effect": "Pode abrir um Portal temporário. Você não sabe para onde ele vai dar." },
+      { "roll": 4, "id": "criar_comida", "name": "Criar Comida", "effect": "Cria 2d6 Provisões." },
+      { "roll": 5, "id": "paralisar", "name": "Paralisar", "effect": "Deixa todos monstros de uma sala sem atacar por 2 turnos." },
+      { "roll": 6, "id": "voar", "name": "Voar", "effect": "Pode se mover por um terreno qualquer sem gastar qualquer Provisão e ativar Evento." },
+      { "roll": 7, "id": "recarregar_mana", "name": "Recarregar Mana", "effect": "Recupera 1 uso de uma outra magia." },
+      { "roll": 8, "id": "escudo_magico", "name": "Escudo Mágico", "effect": "Depois de criado, pode absorver 4 pontos de dano. Pode conjurar mais de um." },
+      { "roll": 9, "id": "armadura_de_pedra", "name": "Armadura de Pedra", "effect": "Cria uma peça de armadura com 5 PV. Se destrói depois que sair da masmorra." },
+      { "roll": 10, "id": "rajada_magica", "name": "Rajada Mágica", "effect": "Ataque que causa 12 de dano." },
+      { "roll": 11, "id": "invocar_elemental", "name": "Invocar Elemental", "effect": "Invoca um Elemental (3 PV; Dano 2) para te ajudar até o final do combate." },
+      { "roll": 12, "id": "corpo_etereo", "name": "Corpo Etéreo", "effect": "Até o final do combate, todo dano que você receber será reduzido em 1 ponto." }
+    ]
+  }
+}

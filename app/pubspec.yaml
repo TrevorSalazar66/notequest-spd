@@ -1,0 +1,25 @@
+name: notequest_spd
+description: Adaptação digital data-driven do RPG solo NoteQuest com motor roguelike estilo Shattered Pixel Dungeon em Flutter Web + Flame.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: ^1.20.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/images/tiles/
+    - assets/images/sprites/
+    - assets/images/ui/

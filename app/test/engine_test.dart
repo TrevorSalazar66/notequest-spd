@@ -1,0 +1,61 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:notequest_spd/data/notequest_repository.dart';
+import 'package:notequest_spd/engine/dice.dart';
+import 'package:notequest_spd/engine/fov.dart';
+import 'package:notequest_spd/engine/game_state.dart';
+import 'package:notequest_spd/engine/grid_map.dart';
+import 'package:notequest_spd/engine/pathfinding.dart';
+
+void main() {
+  late NoteQuestRepository repo;
+
+  setUpAll(() {
+    repo = NoteQuestRepository.fromJsonStrings(
+      coreJson: File('assets/data/core_rules.json').readAsStringSync(),
+      racesJson: File('assets/data/races.json').readAsStringSync(),
+      classesJson: File('assets/data/classes.json').readAsStringSync(),
+      spellsJson: File('assets/data/spells.json').readAsStringSync(),
+      dungeonsBasicJson: File('assets/data/dungeons_basic.json').readAsStringSync(),
+      dungeonsDeadlyJson: File('assets/data/dungeons_deadly.json').readAsStringSync(),
+    );
+  });
+
+  test('Carrega todas as raças, classes, magias e masmorras dos JSONs', () {
+    expect(repo.basicRaces.length, 11);
+    expect(repo.basicClasses.length, 11);
+    expect(repo.basicDungeons.length, 6);
+    expect(repo.dungeonsById.length, 15);
+    expect(repo.monsterTraits.length, 14);
+  });
+
+  test('DiceRoller avalia expressões do NoteQuest', () {
+    final dice = DiceRoller(42);
+    for (var i = 0; i < 50; i++) {
+      final r = dice.eval('1d6+2');
+      expect(r, inInclusiveRange(3, 8));
+    }
+    expect(dice.eval('2d6 x 10'), inInclusiveRange(20, 120));
+  });
+
+  test('FOV e A* funcionam no DungeonGridMap', () {
+    final map = DungeonGridMap(depth: 1);
+    final startSeg = map.buildEntrance();
+    FieldOfView.compute(map, startSeg.center, 5);
+    expect(map.visibility[startSeg.center.y][startSeg.center.x], VisibilityState.visible);
+
+    final target = GridPoint(startSeg.center.x + 1, startSeg.center.y + 1);
+    final path = Pathfinding.findPath(map, startSeg.center, target);
+    expect(path, isNotEmpty);
+    expect(path.last, target);
+  });
+
+  test('NoteQuestGameState inicia run consumindo 1 tocha e gera nome de masmorra', () {
+    final state = NoteQuestGameState(repo: repo, dice: DiceRoller(7));
+    state.startNewRun(name: 'Herói Teste');
+    expect(state.torches, 9);
+    expect(state.hp, greaterThan(0));
+    expect(state.dungeonTitle, isNotEmpty);
+    expect(state.status, RunStatus.playing);
+  });
+}

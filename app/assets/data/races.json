@@ -1,0 +1,96 @@
+{
+  "basica": {
+    "dice": "2d6",
+    "starting_location": "Cidade Humana em Planície (no Mundo Expandido)",
+    "entries": [
+      { "roll": 2, "id": "homem_gosma", "name": "Homem-Gosma", "hp": 10, "advantage": "Se engolfar o corpo de um inimigo morto recupera todos PV." },
+      { "roll": 3, "id": "vagaloide", "name": "Vagalóide", "hp": 16, "advantage": "Começa o jogo com 3 usos da Magia Básica: Luz." },
+      { "roll": 4, "id": "fada", "name": "Fada", "hp": 8, "advantage": "Começa o jogo com 5 Magias Básicas aleatórias." },
+      { "roll": 5, "id": "gnomo", "name": "Gnomo", "hp": 14, "advantage": "Começa o jogo com 3 Magias Básicas aleatórias." },
+      { "roll": 6, "id": "elfo", "name": "Elfo", "hp": 16, "advantage": "Começa o jogo com 1 Magia Básica aleatória." },
+      { "roll": 7, "id": "humano", "name": "Humano", "hp": 20, "advantage": "Nenhuma." },
+      { "roll": 8, "id": "anao", "name": "Anão", "hp": 18, "advantage": "Quando for rolar para Achar Passagens Secretas, role dois dados e descarte o menor." },
+      { "roll": 9, "id": "pequenino", "name": "Pequenino", "hp": 14, "advantage": "Quando Mover em Silêncio, para cada monstro role dois dados e descarte o menor." },
+      { "roll": 10, "id": "povo_gato", "name": "Povo-Gato", "hp": 19, "advantage": "Pode vender equipamento na cidade pelo dobro do valor." },
+      { "roll": 11, "id": "rinoceroide", "name": "Rinoceróide", "hp": 24, "advantage": "Pode atacar com seu chifre (Dano 1d6) em vez de atacar com uma arma." },
+      { "roll": 12, "id": "meio_dragao", "name": "Meio-Dragão", "hp": 30, "advantage": "Começa o jogo com 3 usos da Magia Básica: Bola de Fogo." }
+    ]
+  },
+  "incomum": {
+    "dice": "1d6",
+    "starting_location": "Qualquer cidade humana do mapa.",
+    "entries": [
+      { "roll": 1, "id": "vagaloide", "name": "Vagalóide", "hp": 16, "advantage": "Começa o jogo com 3 usos da Magia Básica: Luz." },
+      { "roll": 2, "id": "fada", "name": "Fada", "hp": 8, "advantage": "Começa o jogo com 5 Magias Básicas aleatórias." },
+      { "roll": 3, "id": "homem_gosma", "name": "Homem-Gosma", "hp": 10, "advantage": "Se engolfar o corpo de um inimigo morto recupera todos PV." },
+      { "roll": 4, "id": "aboboroide", "name": "Aboboróide", "hp": 16, "advantage": "Possui três usos da magia Vimes." },
+      { "roll": 5, "id": "povo_gato", "name": "Povo-Gato", "hp": 19, "advantage": "Pode vender equipamento na cidade pelo dobro do valor." },
+      { "roll": 6, "id": "meio_humano", "name": "Meio-Humano", "hp": 20, "advantage": "Role uma nova raça e use a vantagem deste." }
+    ]
+  },
+  "exotica": {
+    "dice": "1d6",
+    "starting_location": "Território de água cercado de territórios de água, em um barco.",
+    "entries": [
+      { "roll": 1, "id": "rinoceroide", "name": "Rinoceróide", "hp": 24, "advantage": "Pode atacar com seu chifre (Dano 1d6)." },
+      { "roll": 2, "id": "samambro", "name": "Samambro", "hp": 10, "advantage": "Quando morrer, role um dado. Se cair 3 ou mais irá voltar a vida com 1 PV." },
+      { "roll": 3, "id": "corvino", "name": "Corvino", "hp": 14, "advantage": "Começa o jogo com 2 Magias Avançadas e pode ignorar eventos na viagem." },
+      { "roll": 4, "id": "patovsky", "name": "Patovsky", "hp": 15, "advantage": "Pode andar em territórios de água e pode ignorar eventos na viagem." },
+      { "roll": 5, "id": "pandakhan", "name": "Pandakhan", "hp": 30, "advantage": "Gasta o dobro de provisões." },
+      { "roll": 6, "id": "sharkin", "name": "Sharkin", "hp": 18, "advantage": "Pode andar em territórios de água." }
+    ]
+  },
+  "monstruosa": {
+    "dice": "1d6",
+    "starting_location": "Cidade Orc em Montanha ou Cidade Goblin em Floresta.",
+    "entries": [
+      { "roll": 1, "id": "goblin", "name": "Goblin", "hp": 3, "advantage": "Se rolar 1 no dado de dano você explode causando 5 de dano em todos da sala." },
+      { "roll": 2, "id": "orc", "name": "Orc", "hp": 21, "advantage": "Nenhuma." },
+      { "roll": 3, "id": "centauro", "name": "Centauro", "hp": 19, "advantage": "Gasta metade de provisões ao se mover no mapa." },
+      { "roll": 4, "id": "fungoide", "name": "Fungóide", "hp": 10, "advantage": "A qualquer momento, gaste 1 provisão e recupere 1d6 Pontos de Vida." },
+      { "roll": 5, "id": "ogro", "name": "Ogro", "hp": 40, "advantage": "Não pode usar poções, pergaminhos ou vestir armadura. Causa +2 de Dano." },
+      { "roll": 6, "id": "meio_dragao", "name": "Meio-Dragão", "hp": 30, "advantage": "Começa com 3 Bolas de Fogo." }
+    ]
+  },
+  "zoada": {
+    "dice": "d66",
+    "entries": [
+      { "roll": "1-1", "id": "steambot", "name": "Steambot", "hp": 18, "advantage": "Não precisa consumir Provisões. Quando morre explode destruindo tudo na sala." },
+      { "roll": "1-2", "id": "capivoraz", "name": "Capivoraz", "hp": 16, "advantage": "Começa o jogo com 20 moedas." },
+      { "roll": "1-3", "id": "blankin", "name": "Blankin", "hp": 20, "advantage": "Possui dois usos da magia Relâmpago." },
+      { "roll": "1-4", "id": "lobisoide", "name": "Lobisóide", "hp": 20, "advantage": "Quando destrói portas, pode atacar primeiro." },
+      { "roll": "1-5", "id": "tri_kri_kri", "name": "Tri-kri-kri", "hp": 12, "advantage": "Possui 4 braços e consome apenas 1 provisão em desertos." },
+      { "roll": "1-6", "id": "gnoblin", "name": "Gnoblin", "hp": 5, "advantage": "Pode se passar por gnomo ou por goblin." },
+      { "roll": "2-1", "id": "arenoso", "name": "Arenoso", "hp": 7, "advantage": "Pode passar por portas trancadas ou com armadilha sem ativá-la." },
+      { "roll": "2-2", "id": "homem_boto", "name": "Homem-Boto", "hp": 11, "advantage": "Pode mover em terreno de água." },
+      { "roll": "2-3", "id": "lagartichano", "name": "Lagartichano", "hp": 10, "advantage": "Quando Mover em Silêncio, role dois dados e descarte o menor." },
+      { "roll": "2-4", "id": "zumbi_esperto", "name": "Zumbi Esperto", "hp": 8, "advantage": "Pode se fazer de morto e fugir de combate." },
+      { "roll": "2-5", "id": "semi_deus", "name": "Semi-deus", "hp": 30, "advantage": "Perde 3 PV sempre que cai 1 no seu dado de dano." },
+      { "roll": "2-6", "id": "minotaurio", "name": "Minotáurio", "hp": 24, "advantage": "Pode atacar com seu chifre (Dano 1d6)." },
+      { "roll": "3-1", "id": "ser_de_fogo", "name": "Ser de Fogo", "hp": 10, "advantage": "É imune a Fogo." },
+      { "roll": "3-2", "id": "ser_de_agua", "name": "Ser de Água", "hp": 10, "advantage": "Pode passar por portas trancadas." },
+      { "roll": "3-3", "id": "ser_de_terra", "name": "Ser de Terra", "hp": 20, "advantage": "Nenhuma." },
+      { "roll": "3-4", "id": "ser_de_ar", "name": "Ser de Ar", "hp": 10, "advantage": "Ignora todas armadilhas." },
+      { "roll": "3-5", "id": "saponildes", "name": "Saponildes", "hp": 20, "advantage": "Pode segurar tocha com sua língua." },
+      { "roll": "3-6", "id": "povo_cao", "name": "Povo-Cão", "hp": 18, "advantage": "Não pode usar armadura." },
+      { "roll": "4-1", "id": "vampirao", "name": "Vampirão", "hp": 18, "advantage": "Se recupera PV quando mata monstro (ganha 1 PV por monstro morto)." },
+      { "roll": "4-2", "id": "cachorrinho", "name": "Cachorrinho", "hp": 8, "advantage": "Só pode pegar coisas com sua boca." },
+      { "roll": "4-3", "id": "ponao", "name": "Ponão", "hp": 21, "advantage": "Apenas se dá bem com Centauros e Anões." },
+      { "roll": "4-4", "id": "alienigena", "name": "Alienîgena", "hp": 4, "advantage": "Começa com uma Pistola Laser (Dano 1d6+5)." },
+      { "roll": "4-5", "id": "meio_cabra", "name": "Meio-Cabra", "hp": 18, "advantage": "Gasta apenas 1 provisão para mover em Montanhas." },
+      { "roll": "4-6", "id": "metamorfo", "name": "Metamorfo", "hp": 16, "advantage": "Pode ganhar a Vantagem de uma raça que tenha encontrado em jogo." },
+      { "roll": "5-1", "id": "keyroz", "name": "Keyroz", "hp": 17, "advantage": "Se cair 1 no dado de dano, você desaparece." },
+      { "roll": "5-2", "id": "olavoides", "name": "Olavoides", "hp": 17, "advantage": "Enxerga tudo na cor vermelha. Detesta a cor vermelha." },
+      { "roll": "5-3", "id": "mimiminion", "name": "Mimiminion", "hp": 17, "advantage": "Só pode usar amarelo. Obedece qualquer soldado ou guarda (e fica feliz)." },
+      { "roll": "5-4", "id": "sereia_reversa", "name": "Sereia reversa", "hp": 20, "advantage": "Fede a peixe." },
+      { "roll": "5-5", "id": "jenypher", "name": "Jenypher", "hp": 16, "advantage": "Possui 4 braços, é careca e pode se passar por goblin ou gnoma." },
+      { "roll": "5-6", "id": "coutim", "name": "Coutim", "hp": 18, "advantage": "Pode ignorar combate com criaturas com Espólios, e ainda ficará com eles." },
+      { "roll": "6-1", "id": "levent", "name": "Levent", "hp": 15, "advantage": "Pode ignorar eventos de viagem." },
+      { "roll": "6-2", "id": "aesir", "name": "Aesir", "hp": 20, "advantage": "É imune a efeitos climáticos." },
+      { "roll": "6-3", "id": "fira", "name": "Fira", "hp": 16, "advantage": "Pode usar sua própria luz em vez de tocha, mas gasta 2 PV para cada uso." },
+      { "roll": "6-4", "id": "mahok", "name": "Mahok", "hp": 28, "advantage": "Não pode usar armadura." },
+      { "roll": "6-5", "id": "tailox", "name": "Tailox", "hp": 16, "advantage": "Quando rolar para Achar Passagens Secretas, role dois dados e descarte o menor." },
+      { "roll": "6-6", "id": "juban", "name": "Juban", "hp": 21, "advantage": "Não podem se mover em silêncio." }
+    ]
+  }
+}

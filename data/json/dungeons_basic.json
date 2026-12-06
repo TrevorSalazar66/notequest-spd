@@ -1,0 +1,864 @@
+{
+  "dungeons": [
+    {
+      "id": "palacio",
+      "name": "Palácio",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "Esta masmorra está dentro de uma grande construção com uma poderosa porta de entrada. Antigamente este foi o lar de algum nobre. Ao abrir a porta você encontra um salão gigante com duas portas em cada lado e uma escadaria no centro levando para baixo. Ao final da escadaria há uma porta.",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Sala mediana com uma porta." },
+          { "roll": 2, "text": "Sala mediana com uma porta." },
+          { "roll": 3, "text": "Sala comprida com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Sala mediana." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Grande biblioteca cheia de pó.", "can_have_secret": true },
+          { "roll": 3, "text": "Cozinha destruída e 1d6 moedas.", "can_have_secret": false },
+          { "roll": 4, "text": "Grande mesa com algumas cadeiras.", "can_have_secret": true },
+          { "roll": 5, "text": "Estante de livro e 1d6 Pergaminhos.", "can_have_secret": false },
+          { "roll": 6, "text": "Escrivaninha com 1 Baú.", "can_have_secret": false },
+          { "roll": 7, "text": "Sujeira por todos cantos.", "can_have_secret": true },
+          { "roll": 8, "text": "Cama com um Baú ao lado.", "can_have_secret": false },
+          { "roll": 9, "text": "Jardim coberto por plantas.", "can_have_secret": true },
+          { "roll": 10, "text": "Depósito de Lixo.", "can_have_secret": true },
+          { "roll": 11, "text": "Grande mesa com papéis e mapas.", "can_have_secret": true },
+          { "roll": 12, "text": "Arsenal. 2d6 Itens Mágicos.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 2], "text": "Jorro de Ácido (5 de dano)." },
+          { "roll": [3, 3], "text": "Você cai em um fosso (gaste 1 tocha para sair)." },
+          { "roll": [4, 4], "text": "Um dardo te acerta (1 de dano)." },
+          { "roll": [5, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "1", "name": "Minotauro", "hp": 14, "damage": 7, "traits": [] },
+          { "roll": [3, 3], "count": "2", "name": "Orcs", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [4, 4], "count": "1", "name": "Orc", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [5, 5], "count": "1d6", "name": "Ratos Gigantes", "hp": 2, "damage": 1, "traits": [] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "2", "name": "Sentinelas de Aço", "hp": 8, "damage": 3, "traits": [] },
+          { "roll": [10, 10], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [11, 11], "count": "1", "name": "Golem Ossos", "hp": 12, "damage": 5, "traits": ["Morto-Vivo"] },
+          { "roll": [12, 12], "count": "1", "name": "Limo Vivo", "hp": 10, "damage": 1, "traits": ["Espólios", "Regeneração"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Ornamento (vale 5 Moedas na cidade)" },
+          { "roll": 2, "text": "Poção de Vida (Recupera todos os PV)" },
+          { "roll": 3, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 4, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Chapéu do Bobo (2 PV; Não pode mover em Silêncio)" },
+          { "roll": 2, "text": "Sandálias do Imperador (2 PV; +1 de dano contra baratas)" },
+          { "roll": 3, "text": "Amuleto dos Mortos (Ignora efeito de Mortos-Vivos)" },
+          { "roll": 4, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 5, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 6, "text": "Lamparina (Não precisa usar mãos pra iluminar)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] da Realeza (É muito elegante)" },
+          { "roll": 2, "text": "[Armadura] do Leprechaun (Ganha o dobro de moedas em baús)" },
+          { "roll": 3, "text": "[Armadura] do Centurião (+1 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] da Guerra (Causa +2 de dano contra Anjos)" },
+          { "roll": 6, "text": "[Arma] do Matador de Dragões (Dobro de dano contra Dragões)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Barão Zumbi", "count": 1, "hp": 30, "damage": 4, "traits": ["Morto-Vivo"], "description": "Andando de um lado para o outro está o Barão Zumbi." },
+          { "roll": 2, "name": "Rei Louco", "count": 1, "hp": 22, "damage": 2, "traits": ["Explosivo"], "description": "Sentando no seu antigo e empoeirado trono está o Rei Louco." },
+          { "roll": 3, "name": "Dama Fantasma", "count": 1, "hp": 13, "damage": 3, "traits": ["Intangível"], "description": "Este era um quarto luxuoso antes de ficar coberto por pó. Ali está a Dama Fantasma." },
+          { "roll": 4, "name": "Gárgulas Profanas", "count": 2, "hp": 12, "damage": 3, "traits": ["Corpo de Pedra"], "description": "Em volta de um trono estão 2 Gárgulas Profanas." },
+          { "roll": 5, "name": "Necromante", "count": 1, "hp": 16, "damage": 7, "traits": ["Necromancia"], "description": "Costurando um cadáver sobre uma mesa está o Necromante." },
+          { "roll": 6, "name": "Rei Orc", "count": 1, "hp": 24, "damage": 5, "traits": ["Horda"], "description": "Sentado em um trono e com um pé em um crânio de dragão está o Rei Orc." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Castiçal", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Espada", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 3], "name": "Rapieira", "damage": "1d6+1", "two_handed": false },
+          { "roll": [4, 4], "name": "Chicote", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 5], "name": "Garra", "damage": "1d6+1", "two_handed": false },
+          { "roll": [6, 6], "name": "Alabarda", "damage": "1d6+3", "two_handed": true }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    },
+    {
+      "id": "cripta",
+      "name": "Cripta",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "Esta masmorra está escondida dentro de um pequeno mausoléu isolado no meio do nada. Está coberto por teias de aranha e inscrições de nomes já esquecidos pelo tempo. Dentro dele há uma escadaria que leva para baixo. Ao final da escadaria há uma porta.",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Pequena sala com uma porta." },
+          { "roll": 2, "text": "Pequena sala com uma porta." },
+          { "roll": 3, "text": "Sala mediana com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Pequena sala." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Lápide esculpida com seu nome.", "can_have_secret": false },
+          { "roll": 3, "text": "Vários vasos com plantas mortas.", "can_have_secret": false },
+          { "roll": 4, "text": "Textos esculpidos pelo chão.", "can_have_secret": true },
+          { "roll": 5, "text": "Ossos humanos por todas as partes.", "can_have_secret": true },
+          { "roll": 6, "text": "Pilha de ossos e 1d6 moedas.", "can_have_secret": false },
+          { "roll": 7, "text": "Caixão com Baú dentro.", "can_have_secret": false },
+          { "roll": 8, "text": "Vários caixões de madeira.", "can_have_secret": true },
+          { "roll": 9, "text": "Paredes de crânios.", "can_have_secret": true },
+          { "roll": 10, "text": "Dezenas de velas por todos cantos.", "can_have_secret": true },
+          { "roll": 11, "text": "Estátua quebrada de uma pessoa.", "can_have_secret": true },
+          { "roll": 12, "text": "Sala de Tesouro com 2d6 Tesouros.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 2], "text": "Jorro de Ácido (5 de dano)." },
+          { "roll": [3, 3], "text": "Aparece 1d6 Morcegos (1 PV; Dano 1; Veneno)." },
+          { "roll": [4, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "1", "name": "Vampiro Criado", "hp": 9, "damage": 4, "traits": ["Regeneração"] },
+          { "roll": [3, 3], "count": "1", "name": "Sangue Suga Gigante", "hp": 12, "damage": 5, "traits": [] },
+          { "roll": [4, 4], "count": "3", "name": "Esqueletos", "hp": 4, "damage": 1, "traits": ["Morto-Vivo"] },
+          { "roll": [5, 5], "count": "1", "name": "Carniçal", "hp": 6, "damage": 3, "traits": ["Regeneração"] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "1d6", "name": "Morcegos", "hp": 1, "damage": 1, "traits": ["Veneno"] },
+          { "roll": [10, 10], "count": "1", "name": "Aranha Gigante", "hp": 10, "damage": 4, "traits": ["Paralisar"] },
+          { "roll": [11, 11], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [12, 12], "count": "2", "name": "Aranhas Gigantes", "hp": 10, "damage": 4, "traits": ["Paralisar"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Objeto Religioso (vale 3 Moedas na cidade)" },
+          { "roll": 2, "text": "Poção de Vida (Recupera todos PV)" },
+          { "roll": 3, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 4, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Colar de Alho (Dano +1 contra Vampiro e Carniçal)" },
+          { "roll": 2, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 3, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 4, "text": "Poção da Salamandra (Recupera braço perdido)" },
+          { "roll": 5, "text": "Chave Mestra (Abre qualquer porta)" },
+          { "roll": 6, "text": "Poção da Luminescência (Vale como duas tochas)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] do Defunto (Está sempre fedendo)" },
+          { "roll": 2, "text": "[Armadura] da Rainha Aranha (ignora o efeito Paralisar)" },
+          { "roll": 3, "text": "[Armadura] do Conde (+2 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] Vampírica (Recupera 1 PV a cada ataque)" },
+          { "roll": 6, "text": "Remo do Barqueiro (Dano 1d6+1; ignora Intangível)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Rainha Aranha", "count": 1, "hp": 20, "damage": 3, "traits": ["Paralisar"], "description": "A sala está coberta de teias de aranha. No centro da teia está a Rainha Aranha." },
+          { "roll": 2, "name": "Pudim da Morte", "count": 1, "hp": 30, "damage": 2, "traits": [], "description": "No centro da sala está uma grande massa de muco que se retorce formando o Pudim da Morte." },
+          { "roll": 3, "name": "Barqueiro da Morte", "count": 1, "hp": 20, "damage": 2, "traits": ["Morte Súbita"], "description": "A figura sinistra no centro da sala carrega um remo. Ele é o Barqueiro da Morte." },
+          { "roll": 4, "name": "Mestre Vampiro", "count": 1, "hp": 20, "damage": 5, "traits": ["Regeneração"], "description": "No centro da sala está um caixão aberto e o Mestre Vampiro descansa." },
+          { "roll": 5, "name": "Guerreiro Eterno", "count": 1, "hp": 10, "damage": 5, "traits": ["Intangível"], "description": "Esta sala está coberta por estandartes. No centro está o fantasma do Guerreiro Eterno." },
+          { "roll": 6, "name": "Besta Vampírica", "count": 1, "hp": 18, "damage": 7, "traits": [], "description": "Preso por várias correntes dentro da sala, a Besta Vampírica se contorce de raiva." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Fêmur", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Picareta", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 3], "name": "Adaga", "damage": "1d6", "two_handed": false },
+          { "roll": [4, 4], "name": "Martelo", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 5], "name": "Foice", "damage": "1d6+1", "two_handed": false },
+          { "roll": [6, 6], "name": "Glaive", "damage": "1d6+2", "two_handed": true }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    },
+    {
+      "id": "tumba",
+      "name": "Tumba",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "Esta masmorra foi construída dentro de uma imensa e imponente estrutura de pedra. Alguém muito importante foi enterrado aqui. Pilares e estátuas enfeitam o lugar. Na sua frente está uma grande porta de pedra. Atrás dela, um longo corredor com uma porta ao final e duas nos lados.",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Pequena sala com uma porta." },
+          { "roll": 2, "text": "Sala mediana com uma porta." },
+          { "roll": 3, "text": "Sala mediana com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Sala mediana." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Sarcófago vazio com seu nome.", "can_have_secret": false },
+          { "roll": 3, "text": "Vários vasos com plantas mortas.", "can_have_secret": false },
+          { "roll": 4, "text": "Textos esculpidos pelo chão.", "can_have_secret": true },
+          { "roll": 5, "text": "Ossos humanos por todas as partes.", "can_have_secret": true },
+          { "roll": 6, "text": "Pilha de ossos e 1d6 moedas.", "can_have_secret": false },
+          { "roll": 7, "text": "Sarcófago com Baú dentro.", "can_have_secret": false },
+          { "roll": 8, "text": "Vários caixões de madeira.", "can_have_secret": true },
+          { "roll": 9, "text": "Paredes de crânios.", "can_have_secret": true },
+          { "roll": 10, "text": "Dezenas de velas por todos cantos.", "can_have_secret": true },
+          { "roll": 11, "text": "Estátua quebrada de uma pessoa.", "can_have_secret": true },
+          { "roll": 12, "text": "Sala de Tesouro com 2d6 Tesouros.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 3], "text": "Levantam 1d6 Esqueletos Soldados (4 PV; Dano 2; Morto-Vivo)." },
+          { "roll": [4, 4], "text": "Levanta 1 Esqueleto (3 PV; Dano 1; Morto-Vivo)." },
+          { "roll": [5, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "1", "name": "Fantasma do Príncipe", "hp": 5, "damage": 4, "traits": ["Intangível"] },
+          { "roll": [3, 3], "count": "1", "name": "Golem Ossos", "hp": 12, "damage": 5, "traits": ["Morto-Vivo"] },
+          { "roll": [4, 4], "count": "2", "name": "Esqueletos Soldados", "hp": 4, "damage": 2, "traits": ["Morto-Vivo"] },
+          { "roll": [5, 5], "count": "1", "name": "Sentinela de Aço", "hp": 8, "damage": 3, "traits": [] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "1d6", "name": "Escorpiões", "hp": 2, "damage": 1, "traits": ["Veneno"] },
+          { "roll": [10, 10], "count": "2", "name": "Sentinelas de Aço", "hp": 8, "damage": 3, "traits": [] },
+          { "roll": [11, 11], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [12, 12], "count": "1", "name": "Aranha Gigante", "hp": 10, "damage": 4, "traits": ["Paralisar"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Poção de Magia (Recupera todos usos de Magia)" },
+          { "roll": 2, "text": "Poção de Vida (Recupera todos PV)" },
+          { "roll": 3, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 4, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Coroa do Príncipe Degolado (Não morre em armadilhas de lâmina)" },
+          { "roll": 2, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 3, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 4, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 5, "text": "Safira da Magia (Aprende uma Magia Básica aleatória)" },
+          { "roll": 6, "text": "Lamparina (Não precisa usar mãos pra iluminar)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] de Ossos (-1 PV)" },
+          { "roll": 2, "text": "[Armadura] da Força (sempre causará +1 de dano)" },
+          { "roll": 3, "text": "[Armadura] da Guarda Especial (+1 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] Vampírica (Recupera 1 PV a cada ataque)" },
+          { "roll": 6, "text": "[Arma] Vorpal (Mata na hora quando cai 6 no dado)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Imperador Escorpião", "count": 1, "hp": 20, "damage": 3, "traits": ["Veneno"], "description": "Nuvem esverdeada cobre a sala. Deitado sobre um altar está o Imperador Escorpião." },
+          { "roll": 2, "name": "Rei Esqueleto", "count": 1, "hp": 12, "damage": 7, "traits": ["Morto-Vivo"], "description": "Em um grande trono está o esqueleto gigante do Rei Esqueleto." },
+          { "roll": 3, "name": "Rainha das Mãos de Lâminas", "count": 1, "hp": 11, "damage": 10, "traits": [], "description": "Deixado sobre um altar está a Rainha das Mãos de Lâminas." },
+          { "roll": 4, "name": "Rei Fantasma", "count": 1, "hp": 10, "damage": 4, "traits": ["Intangível"], "description": "Voando em volta do seu sarcófago está o Rei Fantasma." },
+          { "roll": 5, "name": "Sete Reis Necróticos", "count": 7, "hp": 4, "damage": 1, "traits": ["Morto-Vivo"], "description": "Nesta sala está os esqueletos ambulantes dos Sete Reis Necróticos." },
+          { "roll": 6, "name": "Lich", "count": 1, "hp": 22, "damage": 6, "traits": ["Necromancia", "Morto-Vivo"], "description": "De dentro de um sarcófago sai o Lich." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Pá", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Espada", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 3], "name": "Machado", "damage": "1d6+1", "two_handed": false },
+          { "roll": [4, 4], "name": "Martelo", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 5], "name": "Foice", "damage": "1d6+1", "two_handed": false },
+          { "roll": [6, 6], "name": "Gadanha", "damage": "1d6+2", "two_handed": true }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    },
+    {
+      "id": "santuario",
+      "name": "Santuário",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "Uma pequena capela abandonada no meio do nada. Sua entrada é guardada por estátuas de anjos. Lá dentro, apenas um altar de pedra e ao chão um alçapão de madeira já destruído pelo tempo. Abrindo o alçapão é possível ver uma escadaria escura. Ao final da escadaria há uma porta.",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Pequena sala com uma porta." },
+          { "roll": 2, "text": "Sala mediana com uma porta." },
+          { "roll": 3, "text": "Sala mediana com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Sala mediana." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Um círculo mágico no chão (funciona como um Portal).", "can_have_secret": false },
+          { "roll": 3, "text": "10 cadeiras enfileiradas.", "can_have_secret": false },
+          { "roll": 4, "text": "Sala de Tortura com 1d6 Tesouros.", "can_have_secret": false },
+          { "roll": 5, "text": "Estátua de criatura ou divindade.", "can_have_secret": true },
+          { "roll": 6, "text": "Cadáver com 1 Tesouro.", "can_have_secret": false },
+          { "roll": 7, "text": "Grande Baú em um altar.", "can_have_secret": false },
+          { "roll": 8, "text": "Pequeno altar com 1d6 moedas.", "can_have_secret": true },
+          { "roll": 9, "text": "2d6 quadros de deuses (2 moedas cada).", "can_have_secret": true },
+          { "roll": 10, "text": "Dezenas de velas por todos cantos.", "can_have_secret": true },
+          { "roll": 11, "text": "Fonte com água corrente.", "can_have_secret": true },
+          { "roll": 12, "text": "Depósito com 1d6 Tesouros.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 2], "text": "Lanças saem do chão (5 de dano)." },
+          { "roll": [3, 3], "text": "Você cai em um fosso (gaste 1 tocha para sair)." },
+          { "roll": [4, 4], "text": "Um dardo te acerta (1 de dano)." },
+          { "roll": [5, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "8", "name": "Fogo-Vivo", "hp": 2, "damage": 1, "traits": [] },
+          { "roll": [3, 3], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [4, 4], "count": "3", "name": "Anjos Guerreiros", "hp": 4, "damage": 2, "traits": [] },
+          { "roll": [5, 5], "count": "1", "name": "Anjo Sentinela", "hp": 5, "damage": 3, "traits": ["Magia"] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "2", "name": "Orcs", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [10, 10], "count": "1", "name": "Golem de Serpentes", "hp": 10, "damage": 5, "traits": ["Veneno"] },
+          { "roll": [11, 11], "count": "1", "name": "Aranha Gigante", "hp": 10, "damage": 4, "traits": ["Paralisar"] },
+          { "roll": [12, 12], "count": "1", "name": "Gárgula", "hp": 12, "damage": 3, "traits": ["Corpo de Pedra"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Objeto Religioso (vale 3 Moedas na cidade)" },
+          { "roll": 2, "text": "Poção de Vida (Recupera todos PV)" },
+          { "roll": 3, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 4, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Vela dos Protetores (Descarte e próximo baú será em dobro)" },
+          { "roll": 2, "text": "Poção Abençoada (Destrua um item amaldiçoado)" },
+          { "roll": 3, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 4, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 5, "text": "Chave Mestra (Abre qualquer porta)" },
+          { "roll": 6, "text": "Poção da Luminescência (Vale como duas tochas)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] do Sacerdote (Coberto por símbolos religiosos)" },
+          { "roll": 2, "text": "[Armadura] dos Deuses (ignora Morte Súbita)" },
+          { "roll": 3, "text": "[Armadura] dos Anjos (+2 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] Vampírica (Recupera 1 PV a cada ataque)" },
+          { "roll": 6, "text": "[Arma] Vorpal (Mata na hora quando cai 6 no dado)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Deus Rato", "count": 1, "hp": 30, "damage": 5, "traits": ["Veneno"], "description": "Com seus seis metros de altura, o Deus Rato está te esperando ali com sua maça gigante." },
+          { "roll": 2, "name": "Guardiões Etéreos", "count": 2, "hp": 9, "damage": 3, "traits": ["Intangível"], "description": "Em volta de um grande sarcófago coberto por runas estão os 2 Guardiões Etéreos." },
+          { "roll": 3, "name": "Aberração", "count": 1, "hp": 29, "damage": 4, "traits": ["Ponto Fraco"], "description": "Envolto de muco e pedaços de corpos humanos vivos está a terrível Aberração." },
+          { "roll": 4, "name": "Deusa sem Rosto", "count": 1, "hp": 40, "damage": 7, "traits": ["Magia"], "description": "Uma luz vinda do além ilumina o centro da sala. Dos raios de luz surge a Deusa sem Rosto." },
+          { "roll": 5, "name": "Deus da Destruição", "count": 1, "hp": 40, "damage": 8, "traits": [], "description": "Uma luz vinda do além ilumina o centro da sala. Dos raios de luz surge o Deus da Destruição." },
+          { "roll": 6, "name": "Anjo da Vingança", "count": 1, "hp": 22, "damage": 8, "traits": ["Magia"], "description": "No centro da sala, cercado de velas acesas, está o Anjo da Vingança." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Panela", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Facão", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 3], "name": "Espada", "damage": "1d6+1", "two_handed": false },
+          { "roll": [4, 4], "name": "Martelo", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 5], "name": "Maça", "damage": "1d6+1", "two_handed": false },
+          { "roll": [6, 6], "name": "Montante", "damage": "1d6+3", "two_handed": true }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    },
+    {
+      "id": "templo",
+      "name": "Templo",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "Uma belíssima estrutura se ergue no meio de plantas e árvores do local. Sua arquitetura é incrível e suas paredes são cobertas por inscrições estranhas. A entrada é uma grande porta de pedra. Atrás dela, um corredor com mais quatro portas (duas em cada lado).",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Pequena sala com uma porta." },
+          { "roll": 2, "text": "Sala mediana com uma porta." },
+          { "roll": 3, "text": "Sala mediana com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Sala mediana." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Um círculo mágico no chão (funciona como um Portal).", "can_have_secret": false },
+          { "roll": 3, "text": "10 cadeiras enfileiradas.", "can_have_secret": false },
+          { "roll": 4, "text": "Sala de Tortura com 1d6 Tesouros.", "can_have_secret": false },
+          { "roll": 5, "text": "Estátua de criatura ou divindade.", "can_have_secret": true },
+          { "roll": 6, "text": "Cadáver com 1 Tesouro.", "can_have_secret": false },
+          { "roll": 7, "text": "Grande Baú em um altar.", "can_have_secret": false },
+          { "roll": 8, "text": "Pequeno altar com 1d6 moedas.", "can_have_secret": true },
+          { "roll": 9, "text": "2d6 quadros de deuses (2 moedas cada).", "can_have_secret": true },
+          { "roll": 10, "text": "Dezenas de velas por todos cantos.", "can_have_secret": true },
+          { "roll": 11, "text": "Fonte com água corrente.", "can_have_secret": true },
+          { "roll": 12, "text": "Depósito com 1d6 Tesouros.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 2], "text": "Um martelo gigante sai do teto (5 de dano)." },
+          { "roll": [3, 3], "text": "Você cai em um fosso (gaste 1 tocha para sair)." },
+          { "roll": [4, 4], "text": "Um dardo te acerta (1 de dano)." },
+          { "roll": [5, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "2d6", "name": "Imps", "hp": 2, "damage": 1, "traits": [] },
+          { "roll": [3, 3], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [4, 4], "count": "1d6", "name": "Cultistas", "hp": 4, "damage": 1, "traits": [] },
+          { "roll": [5, 5], "count": "1d6", "name": "Serpentes", "hp": 2, "damage": 1, "traits": ["Veneno"] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "2", "name": "Orcs", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [10, 10], "count": "1", "name": "Golem de Serpentes", "hp": 10, "damage": 5, "traits": ["Veneno"] },
+          { "roll": [11, 11], "count": "1", "name": "Aranha Gigante", "hp": 10, "damage": 4, "traits": ["Paralisar"] },
+          { "roll": [12, 12], "count": "1", "name": "Gárgula", "hp": 12, "damage": 3, "traits": ["Corpo de Pedra"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Estatueta Sinistra (vale 3 Moedas na cidade)" },
+          { "roll": 2, "text": "Poção de Vida (Recupera todos PV)" },
+          { "roll": 3, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 4, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Poção da Cor que Veio do Além (Cabelo fica com uma cor aleatória)" },
+          { "roll": 2, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 3, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 4, "text": "Poção Mão na Roda (Cria um novo braço)" },
+          { "roll": 5, "text": "Chave Mestra (Abre qualquer porta)" },
+          { "roll": 6, "text": "Safira da Magia (Aprende uma Magia Básica aleatória)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] do Cultista (Descarte e ignore uma Armadilha)" },
+          { "roll": 2, "text": "[Armadura] de Escamas (Dano +1 contra Serpentes)" },
+          { "roll": 3, "text": "[Armadura] do Demônio Infernal (+3 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] Cósmica (Se cair 1, abre um Portal)" },
+          { "roll": 6, "text": "[Arma] Vorpal (Mata na hora quando cai 6 no dado)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Deus Tentáculo", "count": 1, "hp": 20, "damage": 6, "traits": ["Regeneração"], "description": "De um grande fosso no centro da sala, sai o grande Deus Tentáculo." },
+          { "roll": 2, "name": "Besta Sangrenta", "count": 1, "hp": 23, "damage": 4, "traits": ["Ponto Fraco"], "description": "A pilha de corpos de cultistas acabam se soldando e formando a Besta Sangrenta." },
+          { "roll": 3, "name": "Horror Miante", "count": 1, "hp": 40, "damage": 2, "traits": [], "description": "Dentro da sala vazia está apenas um pequeno gatinho. Mas não se engane, este é o Horror Miante." },
+          { "roll": 4, "name": "Três Vigias", "count": 3, "hp": 10, "damage": 3, "traits": [], "description": "Três estátuas gigantes no fundo da sala. Seus olhos abrem e se revelam como os Três Vigias." },
+          { "roll": 5, "name": "Lorde Demônio", "count": 1, "hp": 30, "damage": 6, "traits": ["Fogo"], "description": "Surgindo do fogo do inferno, o Lorde Demônio quer levar sua alma." },
+          { "roll": 6, "name": "Deus Serpente", "count": 1, "hp": 30, "damage": 3, "traits": ["Veneno"], "description": "Cobrindo a sala com seu corpo de serpente, o Deus Serpente estava te esperando." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Serrote", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Sabre", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 3], "name": "Kukri", "damage": "1d6", "two_handed": false },
+          { "roll": [4, 4], "name": "Cimitarra", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 5], "name": "Maça", "damage": "1d6+1", "two_handed": false },
+          { "roll": [6, 6], "name": "Espada", "damage": "1d6+1", "two_handed": false }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    },
+    {
+      "id": "calabouco",
+      "name": "Calabouço",
+      "category": "basica",
+      "has_boss": true,
+      "intro": "A entrada desta masmorra está escondida embaixo das ruínas de um antigo castelo abandonado. Atrás de uma pilha de escombros está um reforçado alçapão. Ao abrir ele é possível ver uma grande escadaria para baixo. Ao final da escadaria há uma porta.",
+      "segments": {
+        "dice": "1d6",
+        "from_stairs": [
+          { "roll": 1, "text": "Corredor com uma porta." },
+          { "roll": 2, "text": "Corredor com duas portas." },
+          { "roll": 3, "text": "Corredor com duas portas." },
+          { "roll": 4, "text": "Corredor com duas portas." },
+          { "roll": 5, "text": "Corredor com três portas." },
+          { "roll": 6, "text": "Corredor com três portas." }
+        ],
+        "from_corridor": [
+          { "roll": 1, "text": "Pequena sala com uma porta." },
+          { "roll": 2, "text": "Sala mediana com uma porta." },
+          { "roll": 3, "text": "Sala mediana com uma porta." },
+          { "roll": 4, "text": "Sala comprida com duas portas." },
+          { "roll": 5, "text": "Grande salão com duas portas." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ],
+        "from_room": [
+          { "roll": 1, "text": "Pequena sala." },
+          { "roll": 2, "text": "Sala mediana." },
+          { "roll": 3, "text": "Sala mediana." },
+          { "roll": 4, "text": "Salão comprido." },
+          { "roll": 5, "text": "Grande salão com pilares." },
+          { "roll": 6, "text": "Escadaria com uma porta no fundo." }
+        ]
+      },
+      "secret_passage": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "result": "Você ativou uma Armadilha!" },
+          { "roll": [2, 3], "result": "Não há nada aqui." },
+          { "roll": [4, 5], "result": "Encontrou um Baú escondido!" },
+          { "roll": [6, 6], "result": "Passagem para uma Escadaria." }
+        ]
+      },
+      "content": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": 2, "text": "Grande biblioteca cheia de pó.", "can_have_secret": true },
+          { "roll": 3, "text": "Cozinha destruída e 1d6 moedas.", "can_have_secret": false },
+          { "roll": 4, "text": "Grande mesa com algumas cadeiras.", "can_have_secret": true },
+          { "roll": 5, "text": "Estante de livro e 1d6 Pergaminhos.", "can_have_secret": false },
+          { "roll": 6, "text": "Escrivaninha com 1 Baú.", "can_have_secret": false },
+          { "roll": 7, "text": "Sujeira por todos cantos.", "can_have_secret": true },
+          { "roll": 8, "text": "Cama com um Baú ao lado.", "can_have_secret": false },
+          { "roll": 9, "text": "Jardim coberto por plantas.", "can_have_secret": true },
+          { "roll": 10, "text": "Depósito de Lixo.", "can_have_secret": true },
+          { "roll": 11, "text": "Grande mesa com papéis e mapas.", "can_have_secret": true },
+          { "roll": 12, "text": "Arsenal. 2d6 Itens Mágicos.", "can_have_secret": false }
+        ]
+      },
+      "traps": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "text": "Uma lâmina desce do teto. Role o dado. Se cair 2 você perde um dos braços e se cair 1 você morre." },
+          { "roll": [2, 2], "text": "Pedras desabam do teto (5 de dano)." },
+          { "roll": [3, 3], "text": "Você cai em um fosso (gaste 1 tocha para sair)." },
+          { "roll": [4, 4], "text": "Um dardo te acerta (1 de dano)." },
+          { "roll": [5, 6], "text": "Um click, mas nada acontece." }
+        ]
+      },
+      "monsters": {
+        "dice": "2d6",
+        "entries": [
+          { "roll": [2, 2], "count": "1", "name": "Minotauro", "hp": 14, "damage": 7, "traits": [] },
+          { "roll": [3, 3], "count": "2", "name": "Orcs", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [4, 4], "count": "1", "name": "Orc", "hp": 6, "damage": 3, "traits": ["Espólios"] },
+          { "roll": [5, 5], "count": "1d6", "name": "Ratos Gigantes", "hp": 2, "damage": 1, "traits": [] },
+          { "roll": [6, 6], "count": "1d6", "name": "Goblins", "hp": 3, "damage": 1, "traits": ["Explosivo"] },
+          { "roll": [7, 8], "count": "0", "name": "Nenhum monstro", "hp": 0, "damage": 0, "traits": [] },
+          { "roll": [9, 9], "count": "2", "name": "Sentinelas de Aço", "hp": 8, "damage": 3, "traits": [] },
+          { "roll": [10, 10], "count": "3", "name": "Fungóides", "hp": 4, "damage": 2, "traits": ["Espólios", "Regeneração"] },
+          { "roll": [11, 11], "count": "1", "name": "Golem Ossos", "hp": 12, "damage": 5, "traits": ["Morto-Vivo"] },
+          { "roll": [12, 12], "count": "1", "name": "Limo Vivo", "hp": 10, "damage": 1, "traits": ["Espólios", "Regeneração"] }
+        ]
+      },
+      "rewards": {
+        "dice": "1d6",
+        "tesouro": [
+          { "roll": 1, "text": "Poção de Vida (Recupera todos PV)" },
+          { "roll": 2, "text": "Pergaminho Mágico (Magia Básica aleatória)" },
+          { "roll": 3, "text": "Jóia valiosa (vale 2d6 x 10 Moedas na cidade)" },
+          { "roll": 4, "text": "[Role na tabela Arma]" },
+          { "roll": 5, "text": "[Role na coluna Maravilha]" },
+          { "roll": 6, "text": "[Role na coluna Item Mágico]" }
+        ],
+        "maravilha": [
+          { "roll": 1, "text": "Apito Goblin (Goblins fogem ao ouvir)" },
+          { "roll": 2, "text": "Poção da Sorte (Ignora a próxima Armadilha ativada)" },
+          { "roll": 3, "text": "Poção da Fúria (Dano +2 até o final do combate)" },
+          { "roll": 4, "text": "Poção da Salamandra (Recupera braço perdido)" },
+          { "roll": 5, "text": "Chave Mestra (Abre qualquer porta)" },
+          { "roll": 6, "text": "Lamparina (Não precisa usar mãos pra iluminar)" }
+        ],
+        "item_magico": [
+          { "roll": 1, "text": "[Armadura] Goblinóide (-2 PV)" },
+          { "roll": 2, "text": "[Armadura] da Força (sempre causará +1 de dano)" },
+          { "roll": 3, "text": "[Armadura] Élfica (+2 PV)" },
+          { "roll": 4, "text": "[Arma] da Destruição (Causa +2 de dano)" },
+          { "roll": 5, "text": "[Arma] do Dragão (Ignora o efeito Fogo)" },
+          { "roll": 6, "text": "[Arma] Vorpal (Mata na hora quando cai 6 no dado)" }
+        ]
+      },
+      "bosses": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Serpente de Fogo", "count": 1, "hp": 20, "damage": 3, "traits": ["Fogo"], "description": "Andando de um lado para o outro está a terrível Serpente de Fogo." },
+          { "roll": 2, "name": "Vespa Gigante do Ferrão Mortal", "count": 1, "hp": 22, "damage": 4, "traits": ["Veneno"], "description": "Corpos de goblins cobrem o chão e no centro está a Vespa Gigante do Ferrão Mortal." },
+          { "roll": 3, "name": "Cães Infernais", "count": 2, "hp": 10, "damage": 3, "traits": ["Fogo"], "description": "Parados no centro da sala estão os 2 Cães Infernais." },
+          { "roll": 4, "name": "Medusa", "count": 1, "hp": 20, "damage": 4, "traits": ["Paralisar"], "description": "Estátuas por todos os lados. Com um sorriso maligno a Medusa te aguarda ali." },
+          { "roll": 5, "name": "Ogro Maldito", "count": 1, "hp": 20, "damage": 7, "traits": [], "description": "Você enxerga o Ogro Maldito destruindo todas as mobílias da sala." },
+          { "roll": 6, "name": "Dragão", "count": 1, "hp": 28, "damage": 7, "traits": ["Fogo"], "description": "No centro da sala está um imenso e assustador Dragão." }
+        ]
+      },
+      "weapons": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": [1, 1], "name": "Espeto", "damage": "1d6-1", "two_handed": false },
+          { "roll": [2, 2], "name": "Facão", "damage": "1d6", "two_handed": false },
+          { "roll": [3, 4], "name": "Lança", "damage": "1d6+1", "two_handed": false },
+          { "roll": [5, 6], "name": "Lança Longa", "damage": "1d6+2", "two_handed": true }
+        ]
+      },
+      "armors": {
+        "dice": "1d6",
+        "entries": [
+          { "roll": 1, "name": "Anel", "hp": 0 },
+          { "roll": 2, "name": "Braceletes", "hp": 2 },
+          { "roll": 3, "name": "Botas", "hp": 3 },
+          { "roll": 4, "name": "Ombreiras", "hp": 3 },
+          { "roll": 5, "name": "Elmo", "hp": 4 },
+          { "roll": 6, "name": "Peitoral", "hp": 10 }
+        ]
+      }
+    }
+  ]
+}

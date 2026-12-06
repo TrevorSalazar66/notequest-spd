@@ -1,0 +1,11 @@
+{
+  "name": "NoteQuest SPD",
+  "short_name": "NoteQuest",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#121016",
+  "theme_color": "#1F1B24",
+  "description": "Adaptação digital do RPG solo NoteQuest com motor roguelike estilo Shattered Pixel Dungeon.",
+  "orientation": "any",
+  "prefer_related_applications": false
+}

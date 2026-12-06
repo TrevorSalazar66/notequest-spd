@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "title": "NoteQuest - Manual Completo",
+    "author": "Tiago Junges",
+    "pdf_pages": 64,
+    "raw_txt": "../raw/notequest_full.txt"
+  },
+  "files": [
+    { "id": "core_rules", "path": "core_rules.json", "description": "Regras básicas, escuridão/tochas, portas, ações, combate, traços de monstros e gerador de nomes." },
+    { "id": "races", "path": "races.json", "description": "Raças básicas (2d6), incomuns, exóticas, monstruosas e zoadas (d66)." },
+    { "id": "classes", "path": "classes.json", "description": "Classes básicas (2d6) e 45 classes avançadas." },
+    { "id": "spells", "path": "spells.json", "description": "Magias básicas, da natureza, da morte, elementais e avançadas." },
+    { "id": "dungeons_basic", "path": "dungeons_basic.json", "description": "6 masmorras básicas (Palácio, Cripta, Tumba, Santuário, Templo, Calabouço)." },
+    { "id": "dungeons_deadly", "path": "dungeons_deadly.json", "description": "9 masmorras mortais/especiais (Esgotos, Cidadela dos Anões, Pirâmide, Zigurate, Laboratório, Necrópole, Entranhas, Mega Masmorra, Caverna + variantes)." },
+    { "id": "expanded_world", "path": "expanded_world.json", "description": "Mundo expandido: provisões, terrenos, localidades, eventos, cidades/fortalezas, ruínas, portais e 4 outros mundos." },
+    { "id": "companions_and_realm", "path": "companions_and_realm.json", "description": "Mercenários, animais domesticáveis, montarias, construções, política e guerra." }
+  ]
+}

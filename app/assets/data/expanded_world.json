@@ -1,0 +1,330 @@
+{
+  "provisions_and_travel": {
+    "starting_provisions": 20,
+    "max_provisions": 20,
+    "provision_cost_coins": 1,
+    "starvation_rule": "Se acabarem as provisões e precisar se mover, perde 1 PV para cada provisão necessária.",
+    "starting_hex": "Hexágono central: Cidade Humana em uma Planície. Role os 6 terrenos vizinhos.",
+    "terrain_travel_days": {
+      "Planície": 1,
+      "Montanha": 3,
+      "Floresta": 2,
+      "Pântano": 2,
+      "Deserto": 2,
+      "Geleira": 2,
+      "Tundra": 2,
+      "Água": "Requer barco (2 dias / provisões)"
+    },
+    "locality_spawn_rule": "Ao revelar cada hexágono vizinho, role 1d6 na tabela Terreno e depois 1d6 extra: se cair 6, há uma Localidade."
+  },
+  "terrain_tables": {
+    "regiao_quente": {
+      "dice": "1d6",
+      "by_current_terrain": {
+        "Planície": ["Água", "Montanha", "Floresta", "Planície", "Planície", "Planície"],
+        "Montanha": ["Deserto", "Montanha", "Montanha", "Floresta", "Floresta", "Planície"],
+        "Floresta": ["Água", "Pântano", "Montanha", "Floresta", "Floresta", "Planície"],
+        "Pântano": ["Água", "Água", "Floresta", "Pântano", "Pântano", "Pântano"],
+        "Deserto": ["Deserto", "Deserto", "Deserto", "Montanha", "Montanha", "Montanha"],
+        "Água": ["Água", "Água", "Água", "Água", "Pântano", "Planície"]
+      }
+    },
+    "regiao_fria": {
+      "dice": "1d6",
+      "by_current_terrain": {
+        "Planície": ["Água", "Geleira", "Montanha", "Floresta", "Tundra", "Planície"],
+        "Montanha": ["Tundra", "Montanha", "Montanha", "Floresta", "Floresta", "Planície"],
+        "Floresta": ["Água", "Geleira", "Montanha", "Floresta", "Floresta", "Planície"],
+        "Geleira": ["Água", "Água", "Água", "Geleira", "Geleira", "Geleira"],
+        "Tundra": ["Água", "Tundra", "Tundra", "Tundra", "Montanha", "Montanha"],
+        "Água": ["Água", "Água", "Água", "Água", "Geleira", "Planície"]
+      }
+    }
+  },
+  "localities": {
+    "dice": "1d6",
+    "by_terrain": {
+      "Planície": ["Cidade Orc", "Cidade Goblin", "Ruínas", "Cidade Humana", "Cidade Humana", "Fortaleza Humana"],
+      "Montanha": ["Fortaleza Orc", "Cidade Orc", "Ruínas", "Vulcão", "Cidade Anã", "Fortaleza Anã"],
+      "Floresta": ["Cidade Goblin", "Cidade Goblin", "Ruínas", "Cidade Gnoma", "Cidade Élfica", "Fortaleza Élfica"],
+      "Água": ["Rochas", "Rochas", "Não era nada...", "Não era nada...", "Corais", "Corais"],
+      "Pântano": ["Cidade Orc", "Cidade Goblin", "Portal", "Portal", "Portal", "Cidade Humana"],
+      "Deserto": ["Cidade Orc", "Oasis", "Oasis", "Oasis", "Portal", "Cidade Humana"],
+      "Geleira": ["Gelo Fino", "Gelo Fino", "Gelo Fino", "Gelo Fino", "Portal", "Portal"],
+      "Tundra": ["Cidade Orc", "Ruínas", "Ruínas", "Ruínas", "Portal", "Cidade Humana"]
+    },
+    "effects": {
+      "Cidade": "Permite descobrir masmorras e fazer ações de cidade.",
+      "Fortaleza": "Como a cidade, com mais opções (vende pelo dobro, Arena, chance 3+ em 1d6 de ter Esgotos).",
+      "Ruínas": "Explorar como masmorra (role na tabela de Ruínas).",
+      "Corais": "Role 1d6 ao entrar: 1 = navio encalhou (perde 1 provisão); 3+ = achou Caverna Subaquática (Caverna Aquática).",
+      "Gelo Fino": "Role 1d6 ao entrar: 1 = caiu na água gelada e morreu.",
+      "Vulcão": "Possui uma Caverna Vulcânica.",
+      "Oasis": "Role 1d6 ao entrar: 1-4 = miragem; 5-6 = Oásis (recupera todos PV perdidos).",
+      "Portal": "Permite atravessar o portal (tabela 3d6).",
+      "Rochas": "Intransponível."
+    }
+  },
+  "travel_events": {
+    "trigger": "Ao entrar em hexágono sem localidade, role 2d6. 7+ = nada acontece; 2-6 = evento abaixo. Criaturas com Espólios dão 1d6-1 moedas.",
+    "by_terrain": {
+      "Água": {
+        "2": "Kraken (50 PV; Dano 10)",
+        "3-4": "4 Piratas (5 PV; Dano 2; Espólios)",
+        "5-6": "Tempestade (Mova 1 hex aleatório)"
+      },
+      "Planície": {
+        "2": "Wyvern (12 PV; Dano 6; Fogo)",
+        "3-4": "Orc (6 PV; Dano 3; Espólios)",
+        "5-6": "Chuva pesada (perde 1 provisão)"
+      },
+      "Montanha": {
+        "2": "Dragão (30 PV; Dano 7; Fogo)",
+        "3-4": "2 Orcs (6 PV; Dano 3; Espólios)",
+        "5-6": "Avalanche (perde 2 PV)"
+      },
+      "Floresta": {
+        "2": "Troll (10 PV; Dano 6; Regeneração)",
+        "3-4": "1d6 Goblins (3 PV; Dano 1; Explosivo)",
+        "5-6": "Chuva pesada (perde 1 provisão)"
+      },
+      "Pântano": {
+        "2": "Gigante de Musgo (20 PV; Dano 2)",
+        "3-4": "Chuva pesada (perde 1 provisão)",
+        "5-6": "Tempestade (perde 2 provisões)"
+      },
+      "Deserto": {
+        "2": "Verme Gigante (30 PV; Dano 10)",
+        "3-4": "Tempestade Areia (perde 2 provisões)",
+        "5-6": "Tempestade Areia (perde 2 provisões)"
+      },
+      "Tundra": {
+        "2": "Yeti (20 PV; Dano 5)",
+        "3-4": "Nevasca (perde 2 provisões)",
+        "5-6": "Nevasca (perde 2 provisões)"
+      },
+      "Geleira": {
+        "2": "Gelo Rachado (Você morreu!)",
+        "3-4": "Gelo Rachado (Você morreu!)",
+        "5-6": "Nevasca (perde 2 provisões)"
+      }
+    }
+  },
+  "cities_and_fortresses": {
+    "actions": [
+      { "id": "descansar", "cost_coins": 1, "effect": "Recupera todos PV e magias consumidas." },
+      { "id": "consertar", "cost_coins": 1, "effect": "Recupera todos PV de uma armadura." },
+      { "id": "comprar", "cost_coins": 1, "effect": "Adiciona 1 tocha (máx 10) ou 1 provisão (máx 20)." },
+      { "id": "vender", "effect": "Item comum = 1 moeda; item mágico = 1d6-1 moedas. Em Fortaleza, duplique o valor." },
+      { "id": "perguntar", "effect": "Descobre a masmorra mais próxima em hexágono adjacente (1d6 sentido horário a partir do topo, pulando água/localidade). Fortaleza tem chance 3+ em 1d6 de possuir Esgotos." },
+      { "id": "contratar_barco", "cost_coins": 1, "effect": "Em cidade/fortaleza adjacente a Água, permite navegar pela água até entrar em terra firme." }
+    ],
+    "cultural_extras": [
+      { "culture": "Humano", "cost_coins": 200, "effect": "Pode eliminar uma Maldição." },
+      { "culture": "Anão", "cost_coins": 40, "effect": "Comprar Lamparina (permite usar duas mãos em combate)." },
+      { "culture": "Elfo", "cost_coins": 60, "effect": "Comprar Botas Élficas (2 PV; gasta só 1 provisão em florestas)." },
+      { "culture": "Gnomo", "cost_coins": 80, "effect": "Aprender uma Magia Básica aleatória." },
+      { "culture": "Goblin", "cost_coins": 30, "effect": "Comprar Poção Verdosa (role 1d6: 3+ recupera todos PV; 1-2 coceiras por 1 dia)." },
+      { "culture": "Orc", "cost_coins": 70, "effect": "Comprar Gládio Orc (Dano 1d6+1)." }
+    ],
+    "racial_affinity": {
+      "Humano": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Anão": { "Humana": true, "Anã": true, "Élfica": false, "Gnoma": true, "Goblin": false, "Orc": false },
+      "Elfo": { "Humana": true, "Anã": false, "Élfica": true, "Gnoma": true, "Goblin": false, "Orc": false },
+      "Gnomo": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Pequenino": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": true },
+      "Fada": { "Humana": true, "Anã": false, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Povo-Gato": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Rinoceroide": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Vagalóide": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false },
+      "Homem-Gosma": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": true },
+      "Meio-Dragão": { "Humana": true, "Anã": false, "Élfica": false, "Gnoma": true, "Goblin": true, "Orc": true },
+      "Goblin": { "Humana": true, "Anã": false, "Élfica": false, "Gnoma": true, "Goblin": true, "Orc": true },
+      "Orc/Ogro": { "Humana": false, "Anã": false, "Élfica": false, "Gnoma": false, "Goblin": true, "Orc": true },
+      "Outra raça": { "Humana": true, "Anã": true, "Élfica": true, "Gnoma": true, "Goblin": true, "Orc": false }
+    },
+    "dungeon_by_terrain": {
+      "dice": "1d6",
+      "Planície": ["palacio", "cripta", "tumba", "santuario", "templo", "calabouco"],
+      "Montanha": ["cripta", "santuario", "calabouco", "cidadela_dos_anoes", "mina", "caverna"],
+      "Floresta": ["tumba", "templo", "palacio", "zigurate", "laboratorio", "caverna"],
+      "Pântano": ["cripta", "tumba", "santuario", "templo", "calabouco", "necropole"],
+      "Deserto": ["calabouco", "palacio", "santuario", "templo", "piramide", "piramide"],
+      "Tundra": ["calabouco", "palacio", "cripta", "tumba", "zigurate", "zigurate"]
+    }
+  },
+  "making_money": {
+    "trabalho_arduo": "Em uma cidade: perca permanentemente 1 PV e ganhe 1d6+1 moedas.",
+    "jogo_de_azar": "Em cidade ou fortaleza: gaste 1 moeda e role 1d6 (6 = ganha 5 moedas; 1-5 = nada). Sem dinheiro pode apostar a vida (6 = vive e ganha 5 moedas; 1-5 = morre/escravizado).",
+    "vida_bandida": {
+      "dice_city": "2d6",
+      "dice_fortress": "3d6",
+      "entries": [
+        { "roll": [2, 4], "effect": "Você foi roubar um aventureiro mas ele te viu e te matou na hora!" },
+        { "roll": [5, 7], "effect": "Pego pela guarda e preso. Para fugir perde 1d6 PV; se sobreviver foge e não pode mais entrar nesta cidade." },
+        { "roll": [8, 8], "effect": "Roubou 2 moedas." },
+        { "roll": [9, 9], "effect": "Roubou 5 moedas." },
+        { "roll": [10, 10], "effect": "Roubou 7 moedas." },
+        { "roll": [11, 12], "effect": "Roubou 10 moedas." },
+        { "roll": [13, 14], "effect": "Roubou 20 moedas." },
+        { "roll": [15, 15], "effect": "Roubou 1 Tesouro de Cripta!" },
+        { "roll": [16, 16], "effect": "Roubou 1 Tesouro de Santuário!" },
+        { "roll": [17, 18], "effect": "Roubou 1 Tesouro de Palácio!" }
+      ]
+    },
+    "arena": {
+      "location": "Fortaleza",
+      "reward_coins": 20,
+      "defeat": "Morte",
+      "dice": "3d6",
+      "champions": [
+        { "roll": [3, 3], "name": "O Ceifador", "hp": 30, "damage": 6, "traits": ["Morte Súbita"] },
+        { "roll": [4, 4], "name": "O Rocha", "hp": 50, "damage": 4, "traits": ["Corpo de Pedra"] },
+        { "roll": [5, 5], "name": "Verme Gigante", "hp": 30, "damage": 10, "traits": [] },
+        { "roll": [6, 6], "name": "Ogro Verde", "hp": 23, "damage": 11, "traits": [] },
+        { "roll": [7, 7], "name": "Aranha de Guerra", "hp": 18, "damage": 5, "traits": ["Veneno"] },
+        { "roll": [8, 8], "name": "Bárbaro de Tanguinha", "hp": 16, "damage": 7, "traits": [] },
+        { "roll": [9, 9], "name": "Ogro & Goblin", "hp": 30, "damage": 6, "traits": ["Ponto Fraco"] },
+        { "roll": [10, 10], "name": "Orc Gladiador", "hp": 7, "damage": 4, "traits": [] },
+        { "roll": [11, 11], "name": "Goblin Gladiador", "hp": 4, "damage": 2, "traits": ["Explosivo"] },
+        { "roll": [12, 12], "name": "Anão Furioso", "hp": 9, "damage": 4, "traits": [] },
+        { "roll": [13, 13], "name": "Elfa Berserker", "hp": 8, "damage": 3, "traits": [] },
+        { "roll": [14, 14], "name": "Sentinela de Bronze", "hp": 20, "damage": 6, "traits": [] },
+        { "roll": [15, 15], "name": "O Matador Mascarado", "hp": 20, "damage": 9, "traits": [] },
+        { "roll": [16, 18], "name": "Ogro Gladiador", "hp": 22, "damage": 7, "traits": [] }
+      ]
+    }
+  },
+  "ruins": {
+    "dice": "2d6",
+    "unique_rule": "Masmorras marcadas com unique=true (Entranhas e Mega Masmorra) só podem aparecer 1 vez no mapa; se sair de novo, rerrole.",
+    "by_terrain": {
+      "Planície": [
+        { "roll": [2, 4], "dungeon_id": "caverna", "unique": false },
+        { "roll": [5, 7], "dungeon_id": "palacio", "unique": false },
+        { "roll": [8, 9], "dungeon_id": "laboratorio", "unique": false },
+        { "roll": [10, 11], "dungeon_id": "piramide", "unique": false },
+        { "roll": [12, 12], "dungeon_id": "entranhas", "unique": true }
+      ],
+      "Montanha": [
+        { "roll": [2, 4], "dungeon_id": "caverna", "unique": false },
+        { "roll": [5, 7], "dungeon_id": "cripta", "unique": false },
+        { "roll": [8, 9], "dungeon_id": "cidadela_dos_anoes", "unique": false },
+        { "roll": [10, 11], "dungeon_id": "mina", "unique": false },
+        { "roll": [12, 12], "dungeon_id": "mega_masmorra", "unique": true }
+      ],
+      "Floresta": [
+        { "roll": [2, 4], "dungeon_id": "caverna", "unique": false },
+        { "roll": [5, 7], "dungeon_id": "tumba", "unique": false },
+        { "roll": [8, 9], "dungeon_id": "laboratorio", "unique": false },
+        { "roll": [10, 11], "dungeon_id": "zigurate", "unique": false },
+        { "roll": [12, 12], "dungeon_id": "entranhas", "unique": true }
+      ],
+      "Tundra": [
+        { "roll": [2, 4], "dungeon_id": "caverna", "unique": false },
+        { "roll": [5, 7], "dungeon_id": "calabouco", "unique": false },
+        { "roll": [8, 9], "dungeon_id": "zigurate", "unique": false },
+        { "roll": [10, 11], "dungeon_id": "necropole", "unique": false },
+        { "roll": [12, 12], "dungeon_id": "mega_masmorra", "unique": true }
+      ]
+    }
+  },
+  "portals": {
+    "dice": "3d6",
+    "rule": "Destino fixo após a primeira travessia; sem volta garantida.",
+    "entries": [
+      { "roll": 3, "effect": "Seu personagem desapareceu da existência." },
+      { "roll": 4, "effect": "Você foi para o Inferno." },
+      { "roll": 5, "effect": "Você foi para o Pesadelum." },
+      { "roll": 6, "effect": "Você foi para o futuro, e todas as cidades estão destruídas (Ruínas)." },
+      { "roll": 7, "effect": "Você parou no início de uma nova Masmorra mas sem porta para sair. Na sala do Chefe terá um Portal." },
+      { "roll": 8, "effect": "Você foi para o Mundo dos Mortos." },
+      { "roll": 9, "effect": "Você parou no meio da cidade mais próxima (mesmo que for uma cidade inimiga)." },
+      { "roll": 10, "effect": "Você parou no meio da cidade humana mais próxima (se não tiver cidade humana, vai para a mais próxima)." },
+      { "roll": 11, "effect": "Você vai para o hexágono que você quiser (até mesmo de outro mundo)." },
+      { "roll": 12, "effect": "Você foi para outra realidade. Crie um novo mapa do zero." },
+      { "roll": 13, "effect": "Você continua no mesmo lugar mas agora sempre que abrir uma Planície você encontra Água." },
+      { "roll": 14, "effect": "Cidade nas nuvens dos Homens-Gosma (agradáveis e hospitaleiros; abrem novo portal para mandar você de volta para onde quiser)." },
+      { "roll": 15, "effect": "Sala dourada sem portas com 300 moedas no centro e outro Portal na parede dos fundos." },
+      { "roll": 16, "effect": "Você foi para o Pesadelum." },
+      { "roll": 17, "effect": "Você foi para o Mundo dos Doces." },
+      { "roll": 18, "effect": "Você foi para o Inferno." }
+    ]
+  },
+  "other_worlds": [
+    {
+      "id": "inferno",
+      "name": "Inferno",
+      "starting_terrain": "Planície",
+      "terrain_1d6": ["Mar de Magma", "Mar de Magma", "Montanha", "Planície", "Planície", "Planície"],
+      "terrain_notes": "Mar de Magma: recebe 2d6 de dano ao entrar; não existem localidades aqui.",
+      "locality_1d6": ["Cidade Demoníaca (igual a orc)", "Cidade Demoníaca (igual a orc)", "Cidade Demoníaca (igual a orc)", "Portal", "Portal", "Cidade Sobreviventes (igual a humana)"],
+      "events_2d6": [
+        { "roll": [2, 2], "effect": "Barão Infernal (60 PV; Dano 9)" },
+        { "roll": [3, 3], "effect": "Lorde Demônio (30 PV; Dano 8)" },
+        { "roll": [4, 4], "effect": "Demônio (10 PV; Dano 3)" },
+        { "roll": [5, 5], "effect": "2d6 Imps (2 PV; Dano 1)" },
+        { "roll": [6, 6], "effect": "Chuva de fogo (perca 3 PV)" },
+        { "roll": [7, 12], "effect": "Nada acontece..." }
+      ],
+      "special_rule": "Ao derrotar Lorde Demônio ou Barão Infernal, encontra 1d6 Itens Mágicos (tabela do Calabouço, pág. 23)."
+    },
+    {
+      "id": "mundo_dos_mortos",
+      "name": "Mundo dos Mortos",
+      "starting_terrain": "Pântano",
+      "terrain_1d6": ["Água", "Água", "Montanha", "Pântano", "Pântano", "Pântano"],
+      "terrain_notes": "Neblina densa: não pode atravessar; pode gastar 1 provisão para esperar dissipar.",
+      "locality_1d6": ["Neblina densa", "Neblina densa", "Neblina densa", "Neblina densa", "Portal", "Portal"],
+      "events_2d6": [
+        { "roll": [2, 2], "effect": "A Morte (30 PV; Dano 3; Morte Súbita)" },
+        { "roll": [3, 3], "effect": "Alma Penada (4 PV; Dano 3; Intangível)" },
+        { "roll": [4, 4], "effect": "Alma Penada (2 PV; Dano 2; Intangível)" },
+        { "roll": [5, 5], "effect": "Névoa sinistra (perca 1 provisão)" },
+        { "roll": [6, 6], "effect": "Alma de antigo aventureiro morto. Se ajudar, role 1d6: 6 = te segue e ressuscita ao voltar ao mundo dos vivos; 1-5 = vai para o inferno." },
+        { "roll": [7, 12], "effect": "Nada acontece..." }
+      ],
+      "special_rule": "Ao derrotar A Morte, pode voltar para qualquer mundo e qualquer hexágono que quiser."
+    },
+    {
+      "id": "pesadelum",
+      "name": "Pesadelum",
+      "starting_terrain": "Planície de Espinhos",
+      "terrain_1d6": ["Mar de Sangue", "Floresta de Empalados", "Planície de Espinhos", "Planície de Espinhos", "Montanha", "Montanha"],
+      "terrain_notes": "Mar de Sangue: 3 de dano e move para hex adjacente aleatório. Floresta de Empalados: role 1d6, 1 = catatônico. Planície de Espinhos: 1 de dano ao entrar.",
+      "locality_1d6": ["Fortaleza Goblin", "Cidade Goblin", "Ruínas", "Casa Abandonada (acha 1d6-1 moedas)", "Portal", "Cidade Sobreviventes (igual a humana)"],
+      "events_2d6": [
+        { "roll": [2, 2], "effect": "Dracolich (30 PV; Dano 8; Necromancia)" },
+        { "roll": [3, 3], "effect": "Tentáculo (20 PV; Dano 6; Regeneração)" },
+        { "roll": [4, 4], "effect": "1d6 Goblins (3 PV; Dano 1; Explosivo)" },
+        { "roll": [5, 6], "effect": "Distorção temporal (mova para 1 hex aleatório)" },
+        { "roll": [7, 12], "effect": "Nada acontece..." }
+      ],
+      "special_rule": "Ao derrotar o Tentáculo, encontra Poção dos Sonhos (ao beber, inverte dezena e unidade dos seus PV)."
+    },
+    {
+      "id": "mundo_dos_doces",
+      "name": "Mundo dos Doces",
+      "starting_terrain": "Planície de Caramelo",
+      "terrain_1d6": ["Mar de Milk Shake", "Mar de Milk Shake", "Floresta de Pirulito", "Montanha de Marshmallow", "Planície de Caramelo", "Planície de Caramelo"],
+      "terrain_notes": "",
+      "locality_1d6": ["Fortaleza do Rei Mandolate (inimiga)", "Cidade de Chocolate (inimiga)", "Cidade de Chocolate (inimiga)", "Nada", "Nada", "Portal"],
+      "events_2d6": [
+        { "roll": [2, 2], "effect": "Bolorde (10 PV; Dano 4; Regeneração)" },
+        { "roll": [3, 3], "effect": "Soldado Maçã de Armor (10 PV; Dano 2)" },
+        { "roll": [4, 5], "effect": "Marshminion (4 PV; Dano 2)" },
+        { "roll": [6, 6], "effect": "Chuva de Glacê (perca 1 provisão)" },
+        { "roll": [7, 12], "effect": "Nada acontece..." }
+      ],
+      "special_rule": "Ao derrotar um monstro, role 1d6 na tabela de tesouro do Mundo dos Doces.",
+      "treasure_1d6": [
+        { "roll": 1, "text": "100 moedas de chocolate (vale 1 moeda)" },
+        { "roll": 2, "text": "Poção de Vida Sabor Morango (recupera todos PV)" },
+        { "roll": 3, "text": "Ovo da Páscoa (Role um tesouro de um Palácio)" },
+        { "roll": 4, "text": "Botas de Marshmallow (5 PV)" },
+        { "roll": 5, "text": "Elmo de Bala de Goma (9 PV)" },
+        { "roll": 6, "text": "Pirulito Gigante (Arma; Dano 1d6+2)" }
+      ]
+    }
+  ]
+}

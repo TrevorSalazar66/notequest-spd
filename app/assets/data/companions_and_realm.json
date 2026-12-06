@@ -1,0 +1,102 @@
+{
+  "mercenaries": {
+    "rules": "Contratados em cidades ou fortalezas pelo custo para enfrentar 1 masmorra (podendo voltar). O jogador paga provisões de viagem para cada um. Carregam até 20 provisões e 10 tochas. Equipamentos dados a mercenários não são devolvidos (exceto Ogro de Carga).",
+    "by_settlement": {
+      "cidade_ou_fortaleza_humana": [
+        { "id": "segurador_de_tocha", "name": "Segurador de Tocha", "cost_coins": 10, "hp": 10, "extra_service": "Nenhum e não sabe lutar.", "equipment": "Nenhum" },
+        { "id": "capanga", "name": "Capanga", "cost_coins": 30, "hp": 14, "extra_service": "Nenhum.", "equipment": "Porrete (Dano 1d6-2)" }
+      ],
+      "fortaleza_humana": [
+        { "id": "bufao", "name": "Bufão", "cost_coins": 30, "hp": 17, "extra_service": "Pode fazer palhaçadas.", "equipment": "Nenhum" },
+        { "id": "arrombador", "name": "Arrombador", "cost_coins": 40, "hp": 14, "extra_service": "Abrir Fechaduras sem gastar tochas.", "equipment": "Adaga (Dano 1d6-1)" },
+        { "id": "guarda_costas", "name": "Guarda Costas", "cost_coins": 60, "hp": 16, "extra_service": "Nenhum.", "equipment": "Espada Curta (Dano 1d6)" },
+        { "id": "menestrel", "name": "Menestrel", "cost_coins": 60, "hp": 16, "extra_service": "Pode tocar música em combate (+2 no seu dano).", "equipment": "Bandolim (Duas Mãos)" },
+        { "id": "mago_de_aluguel", "name": "Mago de Aluguel", "cost_coins": 80, "hp": 14, "extra_service": "Pode conjurar 4 Magias Básicas aleatórias.", "equipment": "Cajado (Dano 1d6-1)" },
+        { "id": "veterano_de_guerra", "name": "Veterano de Guerra", "cost_coins": 100, "hp": 20, "extra_service": "Nenhum.", "equipment": "Espada Longa (Dano 1d6+1)" }
+      ],
+      "cidade_elfica": [
+        { "id": "rastreador_elfo", "name": "Rastreador Elfo", "cost_coins": 30, "hp": 11, "extra_service": "Ignora Eventos de viagem.", "equipment": "Sabre (Dano 1d6)" },
+        { "id": "soldado_elfico", "name": "Soldado Élfico", "cost_coins": 60, "hp": 13, "extra_service": "Pode conjurar 3 Magias Básicas aleatórias.", "equipment": "Cajado (Dano 1d6-2)" }
+      ],
+      "cidade_ou_fortaleza_ana": [
+        { "id": "minerador_anao", "name": "Minerador Anão", "cost_coins": 40, "hp": 15, "extra_service": "Para Achar Passagens Secretas, role dois dados.", "equipment": "Picareta (Dano 1d6-1)" },
+        { "id": "soldado_anao", "name": "Soldado Anão", "cost_coins": 50, "hp": 16, "extra_service": "Causa +1 de dano contra Orcs e Goblins.", "equipment": "Machado (Dano 1d6+1)" }
+      ],
+      "cidade_gnoma": [
+        { "id": "ajudante_gnomo", "name": "Ajudante Gnomo", "cost_coins": 30, "hp": 7, "extra_service": "Pode conjurar 4 Magias Básicas aleatórias.", "equipment": "Nenhum" }
+      ],
+      "cidade_ou_fortaleza_orc_ou_goblin": [
+        { "id": "goblin_ajudante", "name": "Goblin ajudante", "cost_coins": 10, "hp": 1, "extra_service": "Pode explodir quando quiser, causando 5 de dano.", "equipment": "Nenhum" },
+        { "id": "soldado_orc", "name": "Soldado Orc", "cost_coins": 50, "hp": 17, "extra_service": "Nenhum.", "equipment": "Gládio (Dano 1d6)" },
+        { "id": "ogro_de_carga", "name": "Ogro de Carga", "cost_coins": 80, "hp": 40, "extra_service": "Pode carregar 40 itens e te devolve no final.", "equipment": "Não pode usar nada" }
+      ]
+    }
+  },
+  "animals": {
+    "max_total": 3,
+    "max_mounts": 1,
+    "taming_rule": "Estar no terreno apropriado vazio (sem localidade) com pelo menos 2 terrenos iguais adjacentes. Gaste 4 provisões (8 para montarias) e role 1d6 >= Dif.",
+    "mounts_rule": "Montarias não podem entrar em masmorras. Podem ser adestradas (8 provisões) ou compradas em cidade no terreno apropriado com ao menos 2 terrenos iguais adjacentes.",
+    "domesticable": [
+      { "id": "gato", "name": "Gato", "dif": 3, "terrains": ["Planície", "Floresta"], "hp": 2, "damage": 1, "special": "Nenhum." },
+      { "id": "cachorro", "name": "Cachorro", "dif": 2, "terrains": ["Planície"], "hp": 3, "damage": 2, "special": "Na masmorra, não permite que você Mova em Silêncio." },
+      { "id": "cobra", "name": "Cobra", "dif": 4, "terrains": ["Qualquer"], "hp": 2, "damage": 1, "special": "Ataque de Veneno." },
+      { "id": "corvo", "name": "Corvo", "dif": 4, "terrains": ["Pântano", "Tundra"], "hp": 2, "damage": 1, "special": "Se você morrer, role um dado. Se cair 4 ou mais, você volta." },
+      { "id": "aguia", "name": "Águia", "dif": 5, "terrains": ["Montanha"], "hp": 3, "damage": 2, "special": "Pode abrir um hexágono a mais a cada movimento." },
+      { "id": "coruja", "name": "Coruja", "dif": 4, "terrains": ["Floresta"], "hp": 2, "damage": 2, "special": "Pode gastar apenas 1 provisão para atravessar Florestas." },
+      { "id": "macaco", "name": "Macaco", "dif": 5, "terrains": ["Floresta"], "hp": 2, "damage": 1, "special": "Pode carregar um item a mais ou usar uma arma." },
+      { "id": "bode", "name": "Bode", "dif": 4, "terrains": ["Montanha"], "hp": 4, "damage": 3, "special": "Pode gastar apenas 2 provisões para atravessar Montanhas." },
+      { "id": "lobo", "name": "Lobo", "dif": 5, "terrains": ["Floresta", "Tundra"], "hp": 5, "damage": 3, "special": "Nenhum." },
+      { "id": "urso_polar", "name": "Urso Polar", "dif": 5, "terrains": ["Geleira"], "hp": 6, "damage": 2, "special": "Nenhum." },
+      { "id": "tigre", "name": "Tigre", "dif": 6, "terrains": ["Floresta"], "hp": 8, "damage": 4, "special": "Não pode entrar em masmorras." }
+    ],
+    "mounts": [
+      { "id": "cavalo", "name": "Cavalo", "dif": 3, "terrain": "Planície", "hp": 10, "damage": 1, "advantage": "Por 1 provisão pode mover por 2 Planícies.", "cost_coins": 50 },
+      { "id": "camelo", "name": "Camelo", "dif": 2, "terrain": "Deserto", "hp": 8, "damage": 1, "advantage": "Gasta apenas 1 provisão para mover em Desertos.", "cost_coins": 30 },
+      { "id": "llama", "name": "Llama", "dif": 3, "terrain": "Montanha", "hp": 6, "damage": 1, "advantage": "Gasta apenas 2 provisões para mover em Montanhas.", "cost_coins": 70 },
+      { "id": "lobo_gigante", "name": "Lobo Gigante", "dif": 5, "terrain": "Floresta", "hp": 6, "damage": 2, "advantage": "Gasta apenas 1 provisão para mover em Florestas.", "cost_coins": 80 },
+      { "id": "mamute", "name": "Mamute", "dif": 6, "terrain": "Tundra", "hp": 20, "damage": 5, "advantage": "Nenhuma.", "cost_coins": 500 },
+      { "id": "raptor", "name": "Raptor", "dif": 5, "terrain": "Pântano", "hp": 6, "damage": 3, "advantage": "Gasta apenas 1 provisão para mover em Pântanos.", "cost_coins": 100 },
+      { "id": "golfinho", "name": "Golfinho", "dif": 5, "terrain": "Água", "hp": 4, "damage": 1, "advantage": "Se move apenas na água.", "cost_coins": 50 },
+      { "id": "grifo", "name": "Grifo", "dif": 6, "terrain": "Montanha", "hp": 12, "damage": 4, "advantage": "Gasta apenas 1 provisão para qualquer terreno.", "cost_coins": 2000 }
+    ]
+  },
+  "constructions": {
+    "rules": "Construir em território vazio. Planícies = custo normal; outros terrenos = dobro (Anões não pagam dobro em Montanhas; Elfos não pagam dobro em Florestas). Pode guardar itens ilimitados; ao sair de uma masmorra, role 1d6: se > Defesa, 1 item aleatório é roubado. Upgrade paga apenas a diferença.",
+    "entries": [
+      { "id": "casa", "name": "Casa", "cost_coins": 200, "requirement": "Nenhum", "defense": 2, "advantage": "Nenhuma." },
+      { "id": "torre", "name": "Torre", "cost_coins": 400, "requirement": "Nenhum", "defense": 4, "advantage": "Nenhuma." },
+      { "id": "palacio_const", "name": "Palácio", "cost_coins": 600, "requirement": "Precisa ser Nobre", "defense": 4, "advantage": "Ganha 150 moedas quando mata um Chefe de Masmorra." },
+      { "id": "castelo", "name": "Castelo", "cost_coins": 600, "requirement": "Precisa ser Nobre", "defense": 5, "advantage": "Ganha 100 moedas quando mata um Chefe de Masmorra." },
+      { "id": "cidade_const", "name": "Cidade", "cost_coins": 1000, "requirement": "Precisa ser Lorde", "defense": 6, "advantage": "Ganha 200 moedas quando mata um Chefe de Masmorra." },
+      { "id": "fortaleza_const", "name": "Fortaleza", "cost_coins": 3000, "requirement": "Precisa ser Rei", "defense": 12, "advantage": "Ganha 300 moedas quando mata um Chefe de Masmorra." }
+    ]
+  },
+  "politics": {
+    "rules": "Cada Cidade tem um Lorde e cada Fortaleza tem um Rei. Cidades a até 3 hexágonos de distância de uma Fortaleza da mesma raça são Vassalos. Para ganhar afinidade de um Lorde/Rei, vá até o local e role 1d6 >= valor na tabela; se falhar, ele vira Inimigo Declarado. Se for Lorde e a cidade estiver até 3 hexágonos de construção sua, passa a ser seu Vassalo.",
+    "political_affinity": {
+      "Humano": { "Humana": 4, "Anã": 5, "Élfica": 5, "Gnoma": 5, "Goblin": 5, "Orc": 7 },
+      "Anão": { "Humana": 5, "Anã": 4, "Élfica": 6, "Gnoma": 5, "Goblin": 6, "Orc": 8 },
+      "Elfo": { "Humana": 5, "Anã": 6, "Élfica": 4, "Gnoma": 5, "Goblin": 6, "Orc": 7 },
+      "Gnomo": { "Humana": 5, "Anã": 5, "Élfica": 5, "Gnoma": 4, "Goblin": 5, "Orc": 7 },
+      "Pequenino": { "Humana": 4, "Anã": 4, "Élfica": 4, "Gnoma": 3, "Goblin": 4, "Orc": 5 },
+      "Fada": { "Humana": 5, "Anã": 6, "Élfica": 5, "Gnoma": 5, "Goblin": 5, "Orc": 7 },
+      "Homem-Gosma": { "Humana": 5, "Anã": 5, "Élfica": 5, "Gnoma": 5, "Goblin": 5, "Orc": 5 },
+      "Meio-Dragão": { "Humana": 5, "Anã": 6, "Élfica": 6, "Gnoma": 5, "Goblin": 4, "Orc": 4 },
+      "Goblin": { "Humana": 5, "Anã": 6, "Élfica": 6, "Gnoma": 5, "Goblin": 4, "Orc": 5 },
+      "Orc/Ogro": { "Humana": 7, "Anã": 8, "Élfica": 7, "Gnoma": 6, "Goblin": 4, "Orc": 4 },
+      "Outra raça": { "Humana": 5, "Anã": 6, "Élfica": 5, "Gnoma": 5, "Goblin": 5, "Orc": 6 }
+    }
+  },
+  "war": {
+    "recruit_cost_coins": 200,
+    "max_troops_per_building": 1,
+    "recruit_locations": ["Castelo", "Cidade", "Fortaleza"],
+    "defense_values": { "Cidade": 6, "Fortaleza": 12 },
+    "combat_rule": "Role 1d6 por tropa enviada (tropas morrem lutando). Some todos os dados; se >= Defesa do alvo, a construção é tomada. O personagem pode lutar junto (+1d6), mas se esse dado cair 1 e a batalha for perdida, o personagem morre.",
+    "annex_rule": "Role novamente na tabela de Afinidade Política com +2 de bônus para anexar como vassalo; se falhar, só pode saquear.",
+    "sack_rewards_coins": { "Castelo": 200, "Cidade": 600, "Fortaleza": 1000 },
+    "sack_effect": "Destrói o local completamente, transformando o hexágono em Ruínas.",
+    "declared_enemies_retaliation": "Ao atacar qualquer construção, role 1d6 para cada outro Inimigo Declarado. 4-6 = nada; 1-3 = envia esse número de tropas contra sua construção mais próxima (desempate: menor defesa). Se vencer, destrói e vira Ruínas."
+  }
+}

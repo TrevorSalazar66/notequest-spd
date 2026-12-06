@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "system": "NoteQuest",
+    "edition": "Manual Completo (Manual Básico + Mundo Expandido)",
+    "author": "Tiago Junges",
+    "source_pdf": "NOTEQUEST_web.pdf"
+  },
+  "starting_character": {
+    "torches": 10,
+    "max_torches": 10,
+    "coins": 0,
+    "max_backpack_items": 10,
+    "expanded_world_provisions": 20,
+    "max_provisions": 20,
+    "hands": 2
+  },
+  "darkness_and_torches": {
+    "entry_cost_torches": 1,
+    "torch_price_coins": 1,
+    "max_torches": 10,
+    "zero_torches_effect": "A escuridão devora o personagem (morte instantânea). Mochila e roupas ficam no chão para o próximo personagem.",
+    "monsters_affected": false,
+    "hands_rule": "É necessário usar uma mão para segurar a tocha; armas de Duas Mãos não podem ser usadas sem outra fonte de luz (Lamparina, magia, mercenário segurador de tocha, etc.)."
+  },
+  "opening_doors": {
+    "dice": "1d6",
+    "table": [
+      { "roll": [1, 1], "status": "armadilha", "label": "Você ativou uma Armadilha!", "triggers_trap": true, "alerts_monsters": true },
+      { "roll": [2, 3], "status": "trancada", "label": "Trancada!", "triggers_trap": false, "alerts_monsters": false },
+      { "roll": [4, 6], "status": "destrancada", "label": "Destrancada", "triggers_trap": false, "alerts_monsters": false }
+    ]
+  },
+  "final_room": {
+    "trigger_depth": 3,
+    "description": "Ao entrar no terceiro nível (2 andares entre você e a entrada), ou na última sala aberta se a masmorra acabar sem escadaria para o 3º nível, encontra-se a Sala Final.",
+    "boss_loot_treasures": "2d6",
+    "roll_content_or_monsters": false,
+    "allow_stealth": false
+  },
+  "dungeon_actions": [
+    {
+      "id": "abrir_fechadura",
+      "name": "Abrir Fechadura",
+      "torch_cost": 1,
+      "effect": "Destranca uma porta trancada silenciosamente."
+    },
+    {
+      "id": "quebrar_porta",
+      "name": "Quebrar Porta",
+      "torch_cost": 0,
+      "effect": "Abre porta trancada sem gastar tocha, mas ela não pode mais ser fechada (criando comunicação entre segmentos) e alerta os monstros, que atacam primeiro."
+    },
+    {
+      "id": "mover_em_silencio",
+      "name": "Mover em Silêncio",
+      "torch_cost": 1,
+      "dice": "1d6 por monstro",
+      "fail_on": [1],
+      "effect": "Se abriu a porta sem quebrar ou ativar armadilha, role 1d6 por monstro na sala. Se algum cair 1, os monstros atacam primeiro. Se bem-sucedido, passa sem ser detectado, podendo pegar tesouros e abrir portas (falha se acionar armadilha/barulho). Proibido na Sala Final."
+    },
+    {
+      "id": "desarmar_armadilhas",
+      "name": "Desarmar Armadilhas",
+      "torch_cost": 1,
+      "effect": "Evita que qualquer armadilha dentro da sala tenha efeito."
+    },
+    {
+      "id": "achar_passagem_secreta",
+      "name": "Achar Passagem Secreta",
+      "torch_cost": 1,
+      "effect": "Em um segmento que pode ter Passagem Secreta, role na tabela de Passagem Secreta da masmorra."
+    },
+    {
+      "id": "abrir_bau",
+      "name": "Abrir um Baú",
+      "torch_cost": 0,
+      "dice": "2d6",
+      "effect": "Maior dado = moedas; menor dado = quantidade de Tesouros. Se ambos caírem 1, o baú está vazio e ativa uma Armadilha."
+    }
+  ],
+  "city_actions_basic": [
+    { "id": "descansar", "name": "Descansar", "cost_coins": 1, "effect": "Recupera todos os PV e magias consumidas." },
+    { "id": "consertar", "name": "Consertar", "cost_coins": 1, "effect": "Recupera todos os PV de uma peça de armadura." },
+    { "id": "comprar_tocha", "name": "Comprar Tocha", "cost_coins": 1, "effect": "Adiciona 1 tocha (máximo 10)." },
+    { "id": "vender_comum", "name": "Vender Item", "gain_coins": "1", "effect": "Vende qualquer item comum por 1 moeda." },
+    { "id": "vender_magico", "name": "Vender Item Mágico", "gain_coins": "1d6-1", "effect": "Vende item mágico por 1d6-1 moedas." }
+  ],
+  "special_conditions": {
+    "spells": "Podem ser usadas dentro ou fora de combate. Em combate consomem o turno de ataque. Usos gastos só são recuperados descansando na cidade (ou via itens/magias específicos).",
+    "armor_slots": ["ombreiras", "braceletes", "botas", "elmo", "peitoral"],
+    "armor_rule": "Máximo de 1 peça por slot. Absorve dano no lugar dos PV; ao chegar a 0 PV a peça é destruída.",
+    "broken_doors": "Segmentos ligados por porta quebrada têm comunicação de monstros: alertar um segmento alerta o outro.",
+    "keys": "Chaves comuns abrem qualquer porta da mesma masmorra. Chave-Mestra abre qualquer porta de qualquer masmorra.",
+    "returning_to_dungeon": "Ao sair e retornar (ou voltar com novo personagem após morrer), role novamente na tabela de Monstros para cada sala vazia que entrar. Monstros remanescentes continuam lá e recuperam todos os PV.",
+    "character_death": "Ao chegar a 0 PV, o personagem morre e todo o seu equipamento fica no chão daquela sala para ser recuperado pelo próximo personagem."
+  },
+  "combat": {
+    "initiative": "Se abriu a porta sem fazer barulho (sem quebrar porta ou ativar armadilha), o jogador ataca primeiro; caso contrário, os monstros atacam primeiro.",
+    "player_turn": "Role o dano da arma equipada, escolha um inimigo e subtraia do PV dele (ou use uma magia).",
+    "monster_turn": "Some o dano de todos os monstros vivos na sala e subtraia dos PV do jogador (ou da armadura equipada).",
+    "party_combat": {
+      "monster_ability_roll": "Quando acompanhado (mercenários, animais, invocações ou multijogador), role 1d6 separado na vez do monstro para ativação de habilidades (não usar o dado de dano do jogador).",
+      "damage_distribution": "O jogador distribui o dano total dos monstros entre os combatentes aliados, desde que cada envolvido receba pelo menos 1 ponto de dano."
+    },
+    "multiplayer": {
+      "monsters_per_room": "Role na tabela de Monstros 1 vez por jogador.",
+      "torches": "Cada jogador carrega até 10 tochas, mas apenas 1 precisa segurar tocha se estiverem juntos.",
+      "treasures": "Quantidade de tesouros permanece a mesma (dividida entre jogadores).",
+      "boss_hp_multiplier": "PV do Chefe multiplicados pelo número de jogadores."
+    }
+  },
+  "monster_traits": [
+    { "id": "corpo_de_pedra", "name": "Corpo de Pedra", "trigger": "passive", "effect": "Ignora todo dano recebido que for 3 ou menos." },
+    { "id": "espolios", "name": "Espólios", "trigger": "on_death", "dice": "1d6", "effect": "6 = 1 Tesouro; 5 = 1 Chave; 1-4 = 1 moeda (em eventos de viagem: 1d6-1 moedas)." },
+    { "id": "explosivo", "name": "Explosivo", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, o monstro se destrói causando dano igual ao seu PV atual." },
+    { "id": "fogo", "name": "Fogo", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, o próximo ataque causa +10 de dano." },
+    { "id": "horda", "name": "Horda", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, entra na sala 1 Orc (6 PV; Dano 3)." },
+    { "id": "intangivel", "name": "Intangível", "trigger": "passive", "effect": "Não recebe dano caso o dano rolado seja um número par." },
+    { "id": "magia", "name": "Magia", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, role 1d6 e some ao dano final do próximo ataque do monstro." },
+    { "id": "morte_subita", "name": "Morte Súbita", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, o próximo ataque deste monstro mata instantaneamente." },
+    { "id": "morto_vivo", "name": "Morto-Vivo", "trigger": "on_death", "dice": "1d6", "effect": "Ao ser derrotado, role 1d6. Se cair 1, volta à vida com 1 PV." },
+    { "id": "necromancia", "name": "Necromancia", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, surge 1 Esqueleto (4 PV; Dano 1; Morto-Vivo)." },
+    { "id": "ponto_fraco", "name": "Ponto Fraco", "trigger": "on_damage_roll_6", "effect": "Se cair 6 no dado de dano, recebe o dobro de dano." },
+    { "id": "regeneracao", "name": "Regeneração", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, recupera 6 PV." },
+    { "id": "paralisar", "name": "Paralisar", "trigger": "on_damage_roll_1", "effect": "Se cair 1 no dado de dano, o próximo ataque paralisa o alvo por 1d6 turnos." },
+    { "id": "veneno", "name": "Veneno", "trigger": "passive", "effect": "Todo dano desta criatura não pode ser absorvido por armaduras ou outros meios." }
+  ],
+  "dungeon_name_generator": {
+    "basic": {
+      "dice": "1d6 por coluna",
+      "part1_type": [
+        { "roll": 1, "text": "O Palácio", "dungeon_id": "palacio" },
+        { "roll": 2, "text": "A Cripta", "dungeon_id": "cripta" },
+        { "roll": 3, "text": "A Tumba", "dungeon_id": "tumba" },
+        { "roll": 4, "text": "O Santuário", "dungeon_id": "santuario" },
+        { "roll": 5, "text": "O Templo", "dungeon_id": "templo" },
+        { "roll": 6, "text": "O Calabouço", "dungeon_id": "calabouco" }
+      ],
+      "part2": [
+        { "roll": 1, "text": "do Horror" },
+        { "roll": 2, "text": "da Maldição" },
+        { "roll": 3, "text": "da Dor" },
+        { "roll": 4, "text": "do Herói" },
+        { "roll": 5, "text": "da Promessa" },
+        { "roll": 6, "text": "da Escuridão" }
+      ],
+      "part3": [
+        { "roll": 1, "text": "Secreta" },
+        { "roll": 2, "text": "Nebulosa" },
+        { "roll": 3, "text": "Eterno" },
+        { "roll": 4, "text": "Gélido" },
+        { "roll": 5, "text": "Flamejante" },
+        { "roll": 6, "text": "Sangrento" }
+      ]
+    },
+    "expanded": {
+      "dice": "3d6 por coluna",
+      "entries": [
+        { "roll": 3, "part2": "Sagrado", "part3": "do Anjo", "part4": "Celeste (dos Céus)" },
+        { "roll": 4, "part2": "Opaco", "part3": "da Estátua", "part4": "Sagrada" },
+        { "roll": 5, "part2": "Traiçoeira", "part3": "da Serpente", "part4": "do Azar" },
+        { "roll": 6, "part2": "Sangrenta", "part3": "da Estrada", "part4": "Sangrento (de Sangue)" },
+        { "roll": 7, "part2": "Sinistra", "part3": "do Vale", "part4": "da Tristeza" },
+        { "roll": 8, "part2": "Nebuloso", "part3": "do Monte", "part4": "Sombrio (das Sombras)" },
+        { "roll": 9, "part2": "Secreto", "part3": "do Segredo", "part4": "Eterno (Infinito)" },
+        { "roll": 10, "part2": "Perdida", "part3": "do Rei", "part4": "Mortal (da Morte)" },
+        { "roll": 11, "part2": "Amaldiçoada", "part3": "da Rainha", "part4": "Gélido (do Gelo)" },
+        { "roll": 12, "part2": "Maligno", "part3": "do Horror", "part4": "Flamejante (do Fogo)" },
+        { "roll": 13, "part2": "Abandonado", "part3": "do Caminho", "part4": "Noturno (da Noite)" },
+        { "roll": 14, "part2": "Suja", "part3": "da Morte", "part4": "Radiante (da Luz)" },
+        { "roll": 15, "part2": "Rachada", "part3": "da Feiticeira", "part4": "Raivosa (do Ódio)" },
+        { "roll": 16, "part2": "Torto", "part3": "do Guerreiro", "part4": "da Sorte" },
+        { "roll": 17, "part2": "Fedorenta", "part3": "do Cão", "part4": "Emplumado" },
+        { "roll": 18, "part2": "Demoníaca", "part3": "do Inferno", "part4": "Infernal (do Inferno)" }
+      ]
+    }
+  }
+}
