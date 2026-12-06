@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notequest_spd/data/models.dart';
 import 'package:notequest_spd/data/notequest_repository.dart';
@@ -93,5 +94,28 @@ void main() {
     expect(restored.dungeon.id, 'palacio');
     expect(restored.coins, 42);
     expect(restored.backpack.length, 1);
+  });
+
+  test('Geração de masmorra SEMPRE garante escadaria para o próximo andar (zero dead-end)', () {
+    for (var seed = 1; seed <= 20; seed++) {
+      final rng = Random(seed);
+      final map = DungeonGridMap(depth: 1);
+      map.buildEntrance();
+
+      // Abre todas as portas com "Pequena sala." (pior caso: 0 portas novas)
+      var safety = 0;
+      while (map.unopenedDoorCount > 0 && safety < 50) {
+        safety++;
+        final nextDoor = map.doors.values.firstWhere(
+          (d) =>
+              map.tileAt(d.pos) == TileType.doorUnchecked ||
+              map.tileAt(d.pos) == TileType.doorLocked,
+        );
+        map.setTile(nextDoor.pos, TileType.doorOpen);
+        map.carveSegmentBehindDoor(nextDoor, 'Pequena sala.', rng);
+      }
+
+      expect(map.hasStairsDown, isTrue, reason: 'Andar com seed $seed ficou sem escadaria!');
+    }
   });
 }

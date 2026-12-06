@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
@@ -24,8 +25,21 @@ class _ActiveVfx {
   bool get isDone => elapsed >= duration;
 }
 
-/// Renderizador 2D em Flame com 8 biomas 16x16 reais (FilterQuality.none),
-/// névoa de guerra e 53 sprites padronizados no estilo Shattered Pixel Dungeon.
+class _EntityAnimState {
+  Vector2 renderPos;
+  bool facingLeft;
+  double hitFlash;
+
+  _EntityAnimState({
+    required this.renderPos,
+    this.facingLeft = false,
+    this.hitFlash = 0,
+  });
+}
+
+/// Renderizador 2D em Flame com 9 biomas 16x16 (18 tiles cada), sombras 2.5D,
+/// tochas animadas nas paredes, animações fluidas (idle, step-lerp, flip, hit flash)
+/// e VFX animados de 4 frames com texto flutuante.
 class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   final NoteQuestGameState state;
   static const double tileSize = 48.0;
@@ -33,12 +47,18 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   Vector2 _cameraCenter = Vector2.zero();
   Vector2 _panOffset = Vector2.zero();
   double zoom = 1.0;
+  double _time = 0.0;
+  double _shakeTimer = 0.0;
+
+  late _EntityAnimState _heroAnim;
+  final Map<int, _EntityAnimState> _monsterAnims = {};
 
   bool _assetsLoaded = false;
   final Map<String, List<Sprite>> _biomeTiles = {};
   final Map<String, Sprite> _entitySprites = {};
   final Map<String, List<Sprite>> _vfxFrames = {};
   final List<_ActiveVfx> _activeVfx = [];
+  List<Sprite> _wallTorchFrames = const [];
   late Sprite _chestSprite;
   late Sprite _chestOpenedSprite;
   late Sprite _corpseBagSprite;
@@ -50,6 +70,11 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   static final Paint _stealthPaint = Paint()
     ..filterQuality = FilterQuality.none
     ..color = const Color(0x99FFFFFF);
+  static final Paint _hitFlashPaint = Paint()
+    ..filterQuality = FilterQuality.none
+    ..colorFilter = const ColorFilter.mode(Color(0xAAFFFFFF), BlendMode.srcATop);
+  static final Paint _shadowPaint = Paint()..color = const Color(0x66000000);
+  static final Paint _wallDropShadow = Paint()..color = const Color(0x55000000);
 
   NoteQuestFlameGame({required this.state});
 
@@ -58,12 +83,15 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
 
   @override
   Future<void> onLoad() async {
+    _heroAnim = _EntityAnimState(
+      renderPos: Vector2(state.heroPos.x * tileSize, state.heroPos.y * tileSize),
+    );
     await _loadSpriteAssets();
     _snapCameraToHero();
   }
 
   Future<void> _loadSpriteAssets() async {
-    // 1. Carrega todos os 8 biomas padronizados (12 tiles 16x16 cada)
+    // 1. Carrega todos os 9 biomas padronizados (18 tiles 16x16 = 288x16 cada)
     for (final biome in [
       'city',
       'prison',
@@ -77,7 +105,8 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     ]) {
       final img = await images.load('tiles/biome_$biome.png');
       final list = <Sprite>[];
-      for (var i = 0; i < 12; i++) {
+      final count = (img.width ~/ 16).clamp(12, 18);
+      for (var i = 0; i < count; i++) {
         list.add(
           Sprite(
             img,
@@ -181,7 +210,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       _entitySprites[key] = Sprite(img);
     }
 
-    // 3. Carrega os 8 VFX animados (4 frames 16x16 = 64x16 cada)
+    // 3. Carrega os 8 VFX animados + Tocha de parede animada (4 frames 16x16 = 64x16)
     for (final vfxKey in [
       'vfx_slash',
       'vfx_fireball',
@@ -198,6 +227,12 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
           Sprite(img, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
       ];
     }
+
+    final torchImg = await images.load('vfx/deco_wall_torch.png');
+    _wallTorchFrames = [
+      for (var i = 0; i < 4; i++)
+        Sprite(torchImg, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
+    ];
 
     // 4. Baús & Mochila de Cadáver 16x16
     _chestSprite = Sprite(await images.load('ui/item_chest.png'));
@@ -229,7 +264,6 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   }
 
   String _heroSpriteKey() {
-    // Todas as 11 raças básicas + expandidas possuem sprite dedicado 16x16!
     switch (state.race.id) {
       case 'elfo':
         return 'race_elfo';
@@ -274,7 +308,6 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       case 'ogro':
         return 'mob_ogro';
     }
-    // Humano e outros: sprite pela classe básica
     return switch (state.heroClass.id) {
       'estudante' || 'nobre' => 'hero_mage',
       'chaveiro' || 'mendigo' => 'hero_rogue',
@@ -371,11 +404,42 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   @override
   void update(double dt) {
     super.update(dt);
-    final target = Vector2(
-      (state.heroPos.x + 0.5) * tileSize,
-      (state.heroPos.y + 0.5) * tileSize,
+    _time += dt;
+    if (_shakeTimer > 0) _shakeTimer = max(0, _shakeTimer - dt);
+
+    // Animação suave do Herói (step-lerp + flip direcional)
+    final heroTarget = Vector2(state.heroPos.x * tileSize, state.heroPos.y * tileSize);
+    final heroDx = heroTarget.x - _heroAnim.renderPos.x;
+    if (heroDx.abs() > 2) _heroAnim.facingLeft = heroDx < 0;
+    if (_heroAnim.renderPos.distanceTo(heroTarget) > tileSize * 4) {
+      _heroAnim.renderPos.setFrom(heroTarget);
+    } else {
+      _heroAnim.renderPos.lerp(heroTarget, (dt * 14).clamp(0.0, 1.0));
+    }
+    if (_heroAnim.hitFlash > 0) _heroAnim.hitFlash = max(0, _heroAnim.hitFlash - dt);
+
+    // Animação suave dos Monstros
+    final aliveIds = <int>{};
+    for (final m in state.aliveMonsters) {
+      aliveIds.add(m.id);
+      final target = Vector2(m.pos.x * tileSize, m.pos.y * tileSize);
+      final anim = _monsterAnims.putIfAbsent(
+        m.id,
+        () => _EntityAnimState(renderPos: target.clone()),
+      );
+      final dx = target.x - anim.renderPos.x;
+      if (dx.abs() > 2) anim.facingLeft = dx < 0;
+      anim.renderPos.lerp(target, (dt * 12).clamp(0.0, 1.0));
+      if (anim.hitFlash > 0) anim.hitFlash = max(0, anim.hitFlash - dt);
+    }
+    _monsterAnims.removeWhere((id, _) => !aliveIds.contains(id));
+
+    // Câmera segue a posição interpolada do herói
+    final camTarget = Vector2(
+      _heroAnim.renderPos.x + tileSize * 0.5,
+      _heroAnim.renderPos.y + tileSize * 0.5,
     );
-    _cameraCenter.lerp(target, (dt * 8).clamp(0.0, 1.0));
+    _cameraCenter.lerp(camTarget, (dt * 8).clamp(0.0, 1.0));
 
     // Consome fila de eventos de VFX disparados pelo motor
     for (final ev in state.drainVfx()) {
@@ -387,6 +451,18 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
           color: Color(ev.colorArgb),
         ),
       );
+      if (ev.vfxKey == 'vfx_slash' || ev.vfxKey == 'vfx_fireball' || ev.vfxKey == 'vfx_death') {
+        _shakeTimer = 0.14;
+        if (ev.pos == state.heroPos) {
+          _heroAnim.hitFlash = 0.18;
+        } else {
+          for (final m in state.aliveMonsters) {
+            if (m.pos == ev.pos) {
+              _monsterAnims[m.id]?.hitFlash = 0.18;
+            }
+          }
+        }
+      }
     }
     for (final fx in _activeVfx) {
       fx.elapsed += dt;
@@ -413,6 +489,49 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     return ((screen - half) / zoom) + _cameraCenter - _panOffset;
   }
 
+  int _floorVariationIndex(int x, int y, int tileCount) {
+    if (tileCount < 14) return 0;
+    final h = ((x * 73856093) ^ (y * 19349663)) & 0x7fffffff;
+    final r = h % 10;
+    if (r == 0) return 12;
+    if (r == 1) return 13;
+    return 0;
+  }
+
+  void _renderEntitySprite(
+    Canvas canvas,
+    Sprite sprite,
+    Vector2 pos,
+    bool facingLeft,
+    double bobOffsetY,
+    Paint paint,
+  ) {
+    // Sombra elíptica no chão para dar volume 2.5D
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(pos.x + tileSize * 0.5, pos.y + tileSize * 0.86),
+        width: tileSize * 0.62,
+        height: tileSize * 0.22,
+      ),
+      _shadowPaint,
+    );
+
+    canvas.save();
+    if (facingLeft) {
+      canvas.translate(pos.x + tileSize, pos.y + bobOffsetY);
+      canvas.scale(-1, 1);
+      sprite.render(canvas, position: Vector2.zero(), size: Vector2.all(tileSize), overridePaint: paint);
+    } else {
+      sprite.render(
+        canvas,
+        position: Vector2(pos.x, pos.y + bobOffsetY),
+        size: Vector2.all(tileSize),
+        overridePaint: paint,
+      );
+    }
+    canvas.restore();
+  }
+
   @override
   void render(Canvas canvas) {
     super.render(canvas);
@@ -422,14 +541,17 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     final biomeKey = _biomeForDungeon(state.dungeon.id);
     final tiles = _biomeTiles[biomeKey] ?? _biomeTiles.values.first;
 
+    final shakeX = _shakeTimer > 0 ? sin(_time * 80) * 3.0 : 0.0;
+    final shakeY = _shakeTimer > 0 ? cos(_time * 70) * 2.5 : 0.0;
+
     canvas.save();
-    canvas.translate(size.x / 2, size.y / 2);
+    canvas.translate(size.x / 2 + shakeX, size.y / 2 + shakeY);
     canvas.scale(zoom, zoom);
     canvas.translate(-_cameraCenter.x + _panOffset.x, -_cameraCenter.y + _panOffset.y);
 
     final tileVec = Vector2.all(tileSize);
 
-    // 1. Tiles do mapa + Fog of War
+    // 1. Tiles do mapa + variações orgânicas + sombras 2.5D + Fog of War
     for (var y = 0; y < map.height; y++) {
       for (var x = 0; x < map.width; x++) {
         final vis = map.visibility[y][x];
@@ -438,12 +560,17 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         if (tile == TileType.empty) continue;
 
         final pos = Vector2(x * tileSize, y * tileSize);
-        final paint = vis == VisibilityState.visible ? _pixelPaint : _exploredPaint;
+        final isVis = vis == VisibilityState.visible;
+        final paint = isVis ? _pixelPaint : _exploredPaint;
 
         final tileIndex = switch (tile) {
-          TileType.floor => 0,
+          TileType.floor => _floorVariationIndex(x, y, tiles.length),
+          TileType.floorSpecial => 10,
           TileType.wall => 1,
           TileType.pillar => 2,
+          TileType.bookshelf => tiles.length > 14 ? 14 : 1,
+          TileType.fountain => tiles.length > 15 ? 15 : 9,
+          TileType.pedestal => tiles.length > 17 ? 17 : 9,
           TileType.doorUnchecked => 3,
           TileType.doorLocked => 4,
           TileType.doorOpen => 5,
@@ -458,11 +585,44 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
 
         tiles[tileIndex].render(canvas, position: pos, size: tileVec, overridePaint: paint);
 
+        // Sombra 2.5D projetada pela parede norte sobre pisos
+        if (y > 0 && map.isWalkable(GridPoint(x, y))) {
+          final above = map.tiles[y - 1][x];
+          if (above == TileType.wall || above == TileType.bookshelf) {
+            canvas.drawRect(
+              Rect.fromLTWH(pos.x, pos.y, tileSize, 8),
+              _wallDropShadow,
+            );
+          }
+        }
+
         if (tile == TileType.chest) {
           _chestSprite.render(canvas, position: pos, size: tileVec, overridePaint: paint);
         } else if (tile == TileType.chestOpened) {
           _chestOpenedSprite.render(canvas, position: pos, size: tileVec, overridePaint: paint);
         }
+      }
+    }
+
+    // 1.2 Tochas animadas nas paredes com flicker quente
+    if (_wallTorchFrames.isNotEmpty) {
+      final torchFrame = (_time * 7).floor() % _wallTorchFrames.length;
+      for (final tp in map.wallTorches) {
+        if (!map.inBounds(tp)) continue;
+        if (map.visibility[tp.y][tp.x] != VisibilityState.visible) continue;
+        final pos = Vector2(tp.x * tileSize, tp.y * tileSize);
+        final flicker = 0.65 + 0.08 * sin(_time * 9 + tp.x * 2.1 + tp.y);
+        canvas.drawCircle(
+          Offset(pos.x + tileSize * 0.5, pos.y + tileSize * 0.45),
+          tileSize * flicker,
+          Paint()..color = const Color(0x22FF9800),
+        );
+        _wallTorchFrames[torchFrame].render(
+          canvas,
+          position: pos,
+          size: tileVec,
+          overridePaint: _pixelPaint,
+        );
       }
     }
 
@@ -481,12 +641,16 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       );
     }
 
-    // 2. Monstros visíveis
+    // 2. Monstros visíveis (com idle bobbing, step-lerp, flip e hit flash)
     for (final m in state.aliveMonsters) {
       if (map.visibility[m.pos.y][m.pos.x] != VisibilityState.visible) continue;
-      final pos = Vector2(m.pos.x * tileSize, m.pos.y * tileSize);
+      final anim = _monsterAnims[m.id];
+      final pos = anim?.renderPos ?? Vector2(m.pos.x * tileSize, m.pos.y * tileSize);
+      final bob = sin(_time * 4.5 + m.id * 1.7) * 1.6;
       final sprite = _entitySprites[_monsterSpriteKey(m)] ?? _entitySprites['mob_gnoll']!;
-      sprite.render(canvas, position: pos, size: tileVec, overridePaint: _pixelPaint);
+      final paint = (anim != null && anim.hitFlash > 0) ? _hitFlashPaint : _pixelPaint;
+
+      _renderEntitySprite(canvas, sprite, pos, anim?.facingLeft ?? false, bob, paint);
 
       final ratio = (m.hp / m.maxHp).clamp(0.0, 1.0);
       canvas.drawRect(
@@ -499,22 +663,23 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       );
     }
 
-    // 3. Herói + halo de luz da tocha
-    final heroPosPx = Vector2(state.heroPos.x * tileSize, state.heroPos.y * tileSize);
+    // 3. Herói com halo de tocha pulsante + respiração idle + step-lerp + flip
+    final heroPosPx = _heroAnim.renderPos;
     if (state.torches > 0 || state.hasLantern) {
+      final pulse = 0.82 + 0.08 * sin(_time * 7.5);
       canvas.drawCircle(
         Offset(heroPosPx.x + tileSize / 2, heroPosPx.y + tileSize / 2),
-        tileSize * 0.75,
+        tileSize * pulse,
         Paint()..color = const Color(0x28FFA726),
       );
     }
     final heroSprite = _entitySprites[_heroSpriteKey()] ?? _entitySprites['hero_warrior']!;
-    heroSprite.render(
-      canvas,
-      position: heroPosPx,
-      size: tileVec,
-      overridePaint: state.stealthActive ? _stealthPaint : _pixelPaint,
-    );
+    final heroBob = sin(_time * 4.2) * 1.5;
+    final heroPaint = _heroAnim.hitFlash > 0
+        ? _hitFlashPaint
+        : (state.stealthActive ? _stealthPaint : _pixelPaint);
+
+    _renderEntitySprite(canvas, heroSprite, heroPosPx, _heroAnim.facingLeft, heroBob, heroPaint);
 
     // 4. VFX animados (4 frames) + Números flutuantes de dano/cura
     for (final fx in _activeVfx) {

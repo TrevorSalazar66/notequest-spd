@@ -27,7 +27,11 @@ enum TileType {
   empty,
   wall,
   floor,
+  floorSpecial,
   pillar,
+  bookshelf,
+  fountain,
+  pedestal,
   doorUnchecked,
   doorLocked,
   doorOpen,
@@ -103,7 +107,8 @@ class DoorInfo {
   });
 }
 
-/// Mapa 2D por andar estilo Shattered Pixel Dungeon, gerado proceduralmente porta a porta.
+/// Mapa 2D por andar estilo Shattered Pixel Dungeon, gerado proceduralmente porta a porta
+/// com garantia de saída para o próximo andar (sem dead-ends) e adornos ambientais.
 class DungeonGridMap {
   final int width;
   final int height;
@@ -113,11 +118,12 @@ class DungeonGridMap {
   late final List<List<VisibilityState>> visibility;
   final List<RoomSegment> segments = [];
   final Map<GridPoint, DoorInfo> doors = {};
+  final Set<GridPoint> wallTorches = {};
   int _nextSegmentId = 1;
 
   DungeonGridMap({
-    this.width = 45,
-    this.height = 45,
+    this.width = 55,
+    this.height = 55,
     required this.depth,
   }) {
     tiles = List.generate(height, (_) => List.filled(width, TileType.empty));
@@ -134,9 +140,30 @@ class DungeonGridMap {
     }
   }
 
+  bool get hasStairsDown {
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (tiles[y][x] == TileType.stairsDown) return true;
+      }
+    }
+    return false;
+  }
+
+  int get unopenedDoorCount {
+    var count = 0;
+    for (final d in doors.values) {
+      final t = tileAt(d.pos);
+      if (t == TileType.doorUnchecked || t == TileType.doorLocked) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   bool isWalkable(GridPoint p) {
     final t = tileAt(p);
     return t == TileType.floor ||
+        t == TileType.floorSpecial ||
         t == TileType.doorOpen ||
         t == TileType.doorBroken ||
         t == TileType.stairsDown ||
@@ -152,6 +179,7 @@ class DungeonGridMap {
     return t == TileType.empty ||
         t == TileType.wall ||
         t == TileType.pillar ||
+        t == TileType.bookshelf ||
         t == TileType.doorUnchecked ||
         t == TileType.doorLocked;
   }
@@ -163,7 +191,7 @@ class DungeonGridMap {
     return null;
   }
 
-  /// Cria o salão inicial do andar no centro do mapa.
+  /// Cria o salão inicial do andar no centro do mapa com adornos e tochas de parede.
   RoomSegment buildEntrance({bool isBossFloor = false}) {
     final cx = width ~/ 2;
     final cy = height ~/ 2;
@@ -177,14 +205,34 @@ class DungeonGridMap {
         SegmentKind.bossRoom,
         isBossRoom: true,
       );
+      // Tapete cerimonial no salão do chefe
+      for (var y = cy - 2; y <= cy + 2; y++) {
+        for (var x = cx - 2; x <= cx + 2; x++) {
+          setTile(GridPoint(x, y), TileType.floorSpecial);
+        }
+      }
+      setTile(GridPoint(cx - 3, cy - 3), TileType.pillar);
+      setTile(GridPoint(cx + 3, cy - 3), TileType.pillar);
+      setTile(GridPoint(cx - 3, cy + 3), TileType.pillar);
+      setTile(GridPoint(cx + 3, cy + 3), TileType.pillar);
       setTile(GridPoint(cx, cy + 3), TileType.stairsUp);
       setTile(GridPoint(cx, cy - 1), TileType.bossAltar);
+      wallTorches.add(GridPoint(cx - 2, cy - 5));
+      wallTorches.add(GridPoint(cx + 2, cy - 5));
       seg.entered = true;
       return seg;
     }
 
     final seg = _carveRect(cx - 2, cy - 2, 5, 5, SegmentKind.entrance);
+    // Tapete central na entrada
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        setTile(GridPoint(cx + dx, cy + dy), TileType.floorSpecial);
+      }
+    }
     setTile(GridPoint(cx, cy), TileType.stairsUp);
+    wallTorches.add(GridPoint(cx - 1, cy - 3));
+    wallTorches.add(GridPoint(cx + 1, cy - 3));
     seg.entered = true;
 
     // 3 portas iniciais para exploração imediata
@@ -194,90 +242,160 @@ class DungeonGridMap {
     return seg;
   }
 
-  /// Escava um novo segmento atrás de uma porta aberta de acordo com a descrição da tabela Segmentos.
-  RoomSegment? carveSegmentBehindDoor(DoorInfo door, String segmentText, Random rng) {
+  /// Verifica se um retângulo interior está livre (sem invadir outras salas).
+  bool _areaIsFree(int rx, int ry, int w, int h) {
+    if (rx < 2 || ry < 2 || rx + w > width - 2 || ry + h > height - 2) {
+      return false;
+    }
+    for (var y = ry; y < ry + h; y++) {
+      for (var x = rx; x < rx + w; x++) {
+        if (tiles[y][x] != TileType.empty) return false;
+      }
+    }
+    return true;
+  }
+
+  (int, int) _originBehindDoor(DoorInfo door, int w, int h) {
+    if (door.direction.x == 1) {
+      return (door.pos.x + 1, door.pos.y - h ~/ 2);
+    } else if (door.direction.x == -1) {
+      return (door.pos.x - w, door.pos.y - h ~/ 2);
+    } else if (door.direction.y == 1) {
+      return (door.pos.x - w ~/ 2, door.pos.y + 1);
+    } else {
+      return (door.pos.x - w ~/ 2, door.pos.y - h);
+    }
+  }
+
+  /// Escava um novo segmento atrás de uma porta aberta sem sobrepor salas existentes
+  /// e garantindo que andares 1 e 2 sempre tenham saída para o próximo nível!
+  RoomSegment? carveSegmentBehindDoor(
+    DoorInfo door,
+    String segmentText,
+    Random rng, {
+    bool allowStairsDown = true,
+  }) {
     final lower = segmentText.toLowerCase();
-    final isStairs = lower.contains('escadaria');
-    final isCorridor = lower.contains('corredor') || lower.contains('túnel');
+    // Se esta é a última porta fechada do andar e ainda não existe escadaria de descida,
+    // garante que este segmento tenha escadaria para evitar beco sem saída!
+    final mustPlaceStairs = allowStairsDown && !hasStairsDown && unopenedDoorCount == 0;
+
+    final isStairs = mustPlaceStairs || lower.contains('escadaria');
+    final isCorridor = !isStairs && (lower.contains('corredor') || lower.contains('túnel'));
     final hasPillars = lower.contains('pilar');
 
-    int w;
-    int h;
+    // Lista de tamanhos preferenciais (tenta do maior para o menor até caber sem colisão)
+    final sizeCandidates = <(int, int)>[];
     SegmentKind kind;
-
     if (isStairs) {
       kind = SegmentKind.stairs;
-      w = 3;
-      h = 3;
+      sizeCandidates.addAll([(3, 3)]);
     } else if (isCorridor) {
       kind = SegmentKind.corridor;
       if (door.direction.x != 0) {
-        w = 6;
-        h = 3;
+        sizeCandidates.addAll([(6, 3), (4, 3), (3, 3)]);
       } else {
-        w = 3;
-        h = 6;
+        sizeCandidates.addAll([(3, 6), (3, 4), (3, 3)]);
       }
     } else if (lower.contains('grande') || lower.contains('salão')) {
       kind = SegmentKind.room;
-      w = 7;
-      h = 7;
+      sizeCandidates.addAll([(7, 7), (5, 5), (3, 3)]);
     } else if (lower.contains('comprid')) {
       kind = SegmentKind.room;
-      w = door.direction.x != 0 ? 7 : 5;
-      h = door.direction.y != 0 ? 7 : 5;
+      sizeCandidates.addAll(
+        door.direction.x != 0 ? [(7, 5), (5, 5), (3, 3)] : [(5, 7), (5, 5), (3, 3)],
+      );
     } else if (lower.contains('pequen')) {
       kind = SegmentKind.room;
-      w = 3;
-      h = 3;
+      sizeCandidates.addAll([(3, 3)]);
     } else {
       kind = SegmentKind.room;
-      w = 5;
-      h = 5;
+      sizeCandidates.addAll([(5, 5), (3, 3)]);
     }
 
-    // Calcula origem do retângulo de piso além da porta
-    int rx;
-    int ry;
-    if (door.direction.x == 1) {
-      rx = door.pos.x + 1;
-      ry = door.pos.y - h ~/ 2;
-    } else if (door.direction.x == -1) {
-      rx = door.pos.x - w;
-      ry = door.pos.y - h ~/ 2;
-    } else if (door.direction.y == 1) {
-      rx = door.pos.x - w ~/ 2;
-      ry = door.pos.y + 1;
-    } else {
-      rx = door.pos.x - w ~/ 2;
-      ry = door.pos.y - h;
+    int? chosenRx;
+    int? chosenRy;
+    int chosenW = 3;
+    int chosenH = 3;
+
+    for (final (cw, ch) in sizeCandidates) {
+      final (rx, ry) = _originBehindDoor(door, cw, ch);
+      if (_areaIsFree(rx, ry, cw, ch)) {
+        chosenRx = rx;
+        chosenRy = ry;
+        chosenW = cw;
+        chosenH = ch;
+        break;
+      }
     }
 
-    // Garante limites seguros dentro do grid
-    rx = rx.clamp(2, width - w - 3);
-    ry = ry.clamp(2, height - h - 3);
+    // Fallback: se o espaço imediato já estiver ocupado por outro segmento adjacente,
+    // conecta a porta diretamente ao piso existente sem criar parede quebrada!
+    if (chosenRx == null || chosenRy == null) {
+      final behind = door.pos + door.direction;
+      if (inBounds(behind)) {
+        if (tileAt(behind) == TileType.wall || tileAt(behind) == TileType.empty) {
+          setTile(behind, TileType.floor);
+        }
+        final existing = segmentAt(behind);
+        if (existing != null) {
+          door.toSegmentId = existing.id;
+          if (mustPlaceStairs && !hasStairsDown) {
+            setTile(existing.center, TileType.stairsDown);
+          }
+          return existing;
+        }
+      }
+      // Último recurso: cria uma câmara compacta 3x3
+      final (rx, ry) = _originBehindDoor(door, 3, 3);
+      chosenRx = rx.clamp(2, width - 5);
+      chosenRy = ry.clamp(2, height - 5);
+      chosenW = 3;
+      chosenH = 3;
+    }
 
-    final seg = _carveRect(rx, ry, w, h, kind);
+    final seg = _carveRect(chosenRx, chosenRy, chosenW, chosenH, kind);
     door.toSegmentId = seg.id;
 
-    // Garante que o tile imediatamente atrás da porta é piso
+    // Garante passagem livre imediatamente atrás da porta
     final behind = door.pos + door.direction;
     if (inBounds(behind)) {
       setTile(behind, TileType.floor);
     }
 
-    if (hasPillars && w >= 5 && h >= 5) {
-      setTile(GridPoint(rx + 1, ry + 1), TileType.pillar);
-      setTile(GridPoint(rx + w - 2, ry + 1), TileType.pillar);
-      setTile(GridPoint(rx + 1, ry + h - 2), TileType.pillar);
-      setTile(GridPoint(rx + w - 2, ry + h - 2), TileType.pillar);
+    // Adornos arquitetônicos
+    if (hasPillars && chosenW >= 5 && chosenH >= 5) {
+      setTile(GridPoint(chosenRx + 1, chosenRy + 1), TileType.pillar);
+      setTile(GridPoint(chosenRx + chosenW - 2, chosenRy + 1), TileType.pillar);
+      setTile(GridPoint(chosenRx + 1, chosenRy + chosenH - 2), TileType.pillar);
+      setTile(GridPoint(chosenRx + chosenW - 2, chosenRy + chosenH - 2), TileType.pillar);
+    }
+
+    if (chosenW >= 5 && chosenH >= 5 && !isCorridor) {
+      // Tapete central + tocha na parede norte
+      for (var y = chosenRy + 1; y < chosenRy + chosenH - 1; y++) {
+        for (var x = chosenRx + 1; x < chosenRx + chosenW - 1; x++) {
+          if (tileAt(GridPoint(x, y)) == TileType.floor) {
+            setTile(GridPoint(x, y), TileType.floorSpecial);
+          }
+        }
+      }
+      final northWall = GridPoint(chosenRx + chosenW ~/ 2, chosenRy - 1);
+      if (tileAt(northWall) == TileType.wall) {
+        wallTorches.add(northWall);
+      }
+    } else if (rng.nextInt(2) == 0) {
+      final northWall = GridPoint(chosenRx + chosenW ~/ 2, chosenRy - 1);
+      if (tileAt(northWall) == TileType.wall) {
+        wallTorches.add(northWall);
+      }
     }
 
     if (isStairs) {
       setTile(seg.center, TileType.stairsDown);
     }
 
-    // Quantidade de portas novas conforme texto da tabela
+    // Quantidade de portas novas conforme tabela Segmentos
     var doorCount = 0;
     if (lower.contains('três portas') || lower.contains('3 portas')) {
       doorCount = 3;
@@ -287,11 +405,46 @@ class DungeonGridMap {
       doorCount = 1;
     }
 
+    var placedDoors = 0;
     if (doorCount > 0) {
-      _placeOutgoingDoors(seg, door.direction, doorCount, rng);
+      placedDoors = _placeOutgoingDoors(seg, door.direction, doorCount, rng);
+    }
+
+    // Garantia final anti-softlock: se não restou nenhuma porta fechada no andar inteiro
+    // e ainda não existe escadaria para descer, coloca escadaria nesta sala!
+    if (allowStairsDown && !hasStairsDown && unopenedDoorCount == 0 && placedDoors == 0) {
+      setTile(seg.center, TileType.stairsDown);
     }
 
     return seg;
+  }
+
+  /// Aplica adornos temáticos reais (estantes, fontes, pedestais) conforme o Conteúdo da Sala.
+  void applyRoomDecor(RoomSegment room, String contentText) {
+    final lower = contentText.toLowerCase();
+    final northCenter = GridPoint(room.x + room.width ~/ 2, room.y - 1);
+
+    if (lower.contains('biblioteca') || lower.contains('estante') || lower.contains('livro')) {
+      for (var x = room.x; x < room.x + room.width; x++) {
+        final wallPos = GridPoint(x, room.y - 1);
+        if (tileAt(wallPos) == TileType.wall && !wallTorches.contains(wallPos)) {
+          setTile(wallPos, TileType.bookshelf);
+        }
+      }
+    } else if (lower.contains('fonte') || lower.contains('poço') || lower.contains('caldeirão')) {
+      if (tileAt(room.center) == TileType.floor || tileAt(room.center) == TileType.floorSpecial) {
+        setTile(room.center, TileType.fountain);
+      }
+    } else if (lower.contains('estátua') || lower.contains('altar') || lower.contains('sarcófago')) {
+      if (room.width >= 5 && room.height >= 5) {
+        final corner = GridPoint(room.x + 1, room.y + 1);
+        if (tileAt(corner) == TileType.floor || tileAt(corner) == TileType.floorSpecial) {
+          setTile(corner, TileType.pedestal);
+        }
+      } else if (tileAt(northCenter) == TileType.wall) {
+        wallTorches.add(northCenter);
+      }
+    }
   }
 
   RoomSegment _carveRect(
@@ -302,7 +455,6 @@ class DungeonGridMap {
     SegmentKind kind, {
     bool isBossRoom = false,
   }) {
-    // Desenha paredes em volta onde ainda estiver vazio
     for (var y = ry - 1; y <= ry + h; y++) {
       for (var x = rx - 1; x <= rx + w; x++) {
         final p = GridPoint(x, y);
@@ -332,6 +484,7 @@ class DungeonGridMap {
 
   void _placeDoor(GridPoint pos, int fromSegmentId, GridPoint dir) {
     if (!inBounds(pos)) return;
+    wallTorches.remove(pos);
     setTile(pos, TileType.doorUnchecked);
     doors[pos] = DoorInfo(
       pos: pos,
@@ -340,7 +493,7 @@ class DungeonGridMap {
     );
   }
 
-  void _placeOutgoingDoors(RoomSegment seg, GridPoint incomingDir, int count, Random rng) {
+  int _placeOutgoingDoors(RoomSegment seg, GridPoint incomingDir, int count, Random rng) {
     final candidates = <(GridPoint, GridPoint)>[
       (GridPoint(seg.x + seg.width ~/ 2, seg.y - 1), const GridPoint(0, -1)),
       (GridPoint(seg.x + seg.width ~/ 2, seg.y + seg.height), const GridPoint(0, 1)),
@@ -348,7 +501,6 @@ class DungeonGridMap {
       (GridPoint(seg.x + seg.width, seg.y + seg.height ~/ 2), const GridPoint(1, 0)),
     ];
 
-    // Remove a parede de onde viemos
     final backDir = GridPoint(-incomingDir.x, -incomingDir.y);
     candidates.removeWhere((c) => c.$2 == backDir);
     candidates.shuffle(rng);
@@ -356,13 +508,14 @@ class DungeonGridMap {
     var placed = 0;
     for (final (pos, dir) in candidates) {
       if (placed >= count) break;
-      final beyond = pos + dir;
-      if (!inBounds(beyond)) continue;
-      // Só coloca porta se houver espaço livre além da parede
-      if (tileAt(pos) == TileType.wall && tileAt(beyond) == TileType.empty) {
+      final testDoor = DoorInfo(pos: pos, fromSegmentId: seg.id, direction: dir);
+      final (rx, ry) = _originBehindDoor(testDoor, 3, 3);
+      // Só coloca porta se houver pelo menos 3x3 livres além dela
+      if (tileAt(pos) == TileType.wall && _areaIsFree(rx, ry, 3, 3)) {
         _placeDoor(pos, seg.id, dir);
         placed++;
       }
     }
+    return placed;
   }
 }

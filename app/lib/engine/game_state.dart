@@ -799,7 +799,12 @@ class NoteQuestGameState extends ChangeNotifier {
         orElse: () => segTable.first,
       );
 
-      final newSeg = currentMap.carveSegmentBehindDoor(door, segEntry.text, _rng);
+      final newSeg = currentMap.carveSegmentBehindDoor(
+        door,
+        segEntry.text,
+        _rng,
+        allowStairsDown: currentDepth < 3,
+      );
       _log('Novo segmento: ${segEntry.text}');
 
       if (newSeg != null && newSeg.kind == SegmentKind.room) {
@@ -823,6 +828,7 @@ class NoteQuestGameState extends ChangeNotifier {
     );
     room.contentText = contentEntry.text;
     room.canHaveSecret = contentEntry.canHaveSecret;
+    currentMap.applyRoomDecor(room, contentEntry.text);
     _log('Conteúdo (2d6 = $contentRoll): ${contentEntry.text}');
 
     final lower = contentEntry.text.toLowerCase();
