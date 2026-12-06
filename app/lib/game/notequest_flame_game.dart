@@ -5,8 +5,8 @@ import 'package:flame/game.dart';
 import '../engine/game_state.dart';
 import '../engine/grid_map.dart';
 
-/// Renderizador 2D em Flame com tilesets 16x16 reais (FilterQuality.none),
-/// biomas por tipo de masmorra, névoa de guerra e sprites padronizados.
+/// Renderizador 2D em Flame com 8 biomas 16x16 reais (FilterQuality.none),
+/// névoa de guerra e 53 sprites padronizados no estilo Shattered Pixel Dungeon.
 class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   final NoteQuestGameState state;
   static const double tileSize = 48.0;
@@ -41,8 +41,17 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   }
 
   Future<void> _loadSpriteAssets() async {
-    // 1. Carrega os 5 biomas padronizados (12 tiles 16x16 cada)
-    for (final biome in ['city', 'prison', 'halls', 'sewers', 'caves']) {
+    // 1. Carrega todos os 8 biomas padronizados (12 tiles 16x16 cada)
+    for (final biome in [
+      'city',
+      'prison',
+      'halls',
+      'sewers',
+      'caves',
+      'temple',
+      'labs',
+      'abyss',
+    ]) {
       final img = await images.load('tiles/biome_$biome.png');
       final list = <Sprite>[];
       for (var i = 0; i < 12; i++) {
@@ -57,13 +66,23 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       _biomeTiles[biome] = list;
     }
 
-    // 2. Carrega sprites 16x16 de heróis e monstros
+    // 2. Carrega todos os sprites 16x16 de raças, classes, monstros e chefes
     const entityKeys = [
       'hero_warrior',
       'hero_mage',
       'hero_rogue',
+      'race_elfo',
+      'race_anao',
+      'race_homem_gosma',
+      'race_meio_dragao',
+      'race_povo_gato',
+      'class_clerigo',
+      'class_gladiador',
+      'class_ferreiro',
+      'class_cavaleiro',
       'mob_rat',
       'mob_gnoll',
+      'mob_goblin',
       'mob_brute',
       'mob_skeleton',
       'mob_bat',
@@ -80,6 +99,24 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       'mob_boss',
       'mob_fungus',
       'mob_elemental',
+      'mob_cultista',
+      'mob_olho_flutuante',
+      'mob_sentinela',
+      'mob_bandido',
+      'mob_barbaro',
+      'mob_anjo',
+      'mob_verme',
+      'boss_deus_rato',
+      'boss_pudim_morte',
+      'boss_barqueiro',
+      'boss_vampiro',
+      'boss_vespa_gigante',
+      'boss_tentaculo',
+      'boss_aberracao',
+      'boss_demonio',
+      'boss_lich',
+      'boss_alquimista',
+      'boss_morte',
     ];
     for (final key in entityKeys) {
       final img = await images.load('sprites/$key.png');
@@ -95,35 +132,68 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   String _biomeForDungeon(String dungeonId) {
     return switch (dungeonId) {
       'palacio' || 'santuario' => 'city',
-      'cripta' || 'tumba' || 'piramide' => 'prison',
-      'templo' || 'necropole' || 'zigurate' => 'halls',
-      'calabouco' || 'esgotos' || 'laboratorio' => 'sewers',
+      'cripta' || 'tumba' => 'prison',
+      'templo' || 'necropole' => 'halls',
+      'calabouco' || 'esgotos' => 'sewers',
+      'piramide' || 'zigurate' => 'temple',
+      'laboratorio' => 'labs',
+      'entranhas' || 'mega_masmorra' => 'abyss',
       _ => 'caves',
     };
   }
 
   String _heroSpriteKey() {
-    final cid = state.heroClass.id;
-    if (cid == 'estudante' || cid == 'nobre') return 'hero_mage';
-    if (cid == 'chaveiro' || cid == 'mendigo') return 'hero_rogue';
-    return 'hero_warrior';
+    // Prioriza sprite de raça distinta quando disponível
+    switch (state.race.id) {
+      case 'elfo':
+        return 'race_elfo';
+      case 'anao':
+        return 'race_anao';
+      case 'homem_gosma':
+        return 'race_homem_gosma';
+      case 'meio_dragao':
+        return 'race_meio_dragao';
+      case 'povo_gato':
+        return 'race_povo_gato';
+    }
+    // Caso contrário usa sprite pela classe básica
+    return switch (state.heroClass.id) {
+      'estudante' || 'nobre' => 'hero_mage',
+      'chaveiro' || 'mendigo' => 'hero_rogue',
+      'ferreiro' => 'class_ferreiro',
+      'gladiador' => 'class_gladiador',
+      _ => 'hero_warrior',
+    };
   }
 
   String _monsterSpriteKey(MonsterEntity m) {
     final n = m.name.toLowerCase();
     if (m.isBoss) {
+      if (n.contains('deus rato')) return 'boss_deus_rato';
+      if (n.contains('pudim')) return 'boss_pudim_morte';
+      if (n.contains('barqueiro')) return 'boss_barqueiro';
+      if (n.contains('vampiro') || n.contains('vampírica')) return 'boss_vampiro';
+      if (n.contains('vespa')) return 'boss_vespa_gigante';
+      if (n.contains('tentáculo')) return 'boss_tentaculo';
+      if (n.contains('aberração') || n.contains('abominação')) return 'boss_aberracao';
+      if (n.contains('demônio') || n.contains('bolrag')) return 'boss_demonio';
+      if (n.contains('lich')) return 'boss_lich';
+      if (n.contains('alquimista')) return 'boss_alquimista';
+      if (n.contains('morte') || n.contains('ceifador')) return 'boss_morte';
       if (n.contains('aranha')) return 'mob_spider';
       if (n.contains('fantasma') || n.contains('etéreo')) return 'mob_ghost';
-      if (n.contains('necromante') || n.contains('lich')) return 'mob_necromancer';
-      if (n.contains('dragão') || n.contains('demônio') || n.contains('fogo')) {
-        return 'mob_elemental';
-      }
+      if (n.contains('necromante')) return 'mob_necromancer';
+      if (n.contains('dragão')) return 'race_meio_dragao';
+      if (n.contains('fogo') || n.contains('sol')) return 'mob_elemental';
       if (n.contains('escorpião')) return 'mob_scorpio';
       if (n.contains('serpente')) return 'mob_snake';
+      if (n.contains('miante')) return 'race_povo_gato';
+      if (n.contains('anjo')) return 'mob_anjo';
       return 'mob_boss';
     }
     if (n.contains('rato')) return 'mob_rat';
-    if (n.contains('goblin') || n.contains('orc')) return 'mob_gnoll';
+    if (n.contains('goblin')) return 'mob_goblin';
+    if (n.contains('orc')) return 'mob_gnoll';
     if (n.contains('minotauro') || n.contains('ogro')) return 'mob_brute';
     if (n.contains('esqueleto') || n.contains('múmia')) return 'mob_skeleton';
     if (n.contains('morcego')) return 'mob_bat';
@@ -134,14 +204,20 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       return 'mob_ghoul';
     }
     if (n.contains('fantasma') || n.contains('alma')) return 'mob_ghost';
-    if (n.contains('imp') || n.contains('cultista')) return 'mob_imp';
+    if (n.contains('imp')) return 'mob_imp';
+    if (n.contains('cultista')) return 'mob_cultista';
     if (n.contains('serpente')) return 'mob_snake';
     if (n.contains('escorpião')) return 'mob_scorpio';
-    if (n.contains('sentinela') || n.contains('gárgula') || n.contains('estátua')) {
-      return 'mob_statue';
-    }
+    if (n.contains('sentinela')) return 'mob_sentinela';
+    if (n.contains('gárgula') || n.contains('estátua')) return 'mob_statue';
     if (n.contains('fung')) return 'mob_fungus';
-    if (n.contains('fogo') || n.contains('anjo')) return 'mob_elemental';
+    if (n.contains('anjo')) return 'mob_anjo';
+    if (n.contains('olho')) return 'mob_olho_flutuante';
+    if (n.contains('verme') || n.contains('lombriga') || n.contains('suga')) {
+      return 'mob_verme';
+    }
+    if (n.contains('bandido')) return 'mob_bandido';
+    if (n.contains('fogo')) return 'mob_elemental';
     return 'mob_gnoll';
   }
 
@@ -241,7 +317,6 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
       final sprite = _entitySprites[_monsterSpriteKey(m)] ?? _entitySprites['mob_gnoll']!;
       sprite.render(canvas, position: pos, size: tileVec, overridePaint: _pixelPaint);
 
-      // Barra de vida compacta pixel-art acima do monstro
       final ratio = (m.hp / m.maxHp).clamp(0.0, 1.0);
       canvas.drawRect(
         Rect.fromLTWH(pos.x + 6, pos.y + 1, tileSize - 12, 4),
