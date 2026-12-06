@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/services.dart';
 import 'models.dart';
 
@@ -14,6 +15,7 @@ class NoteQuestRepository {
   final List<String> dungeonNamePart3;
   final Map<int, String> dungeonTypeByRoll;
   final Map<int, String> dungeonTitlePrefixByRoll;
+  final Map<String, Map<int, Map<String, List<List<String>>>>> roomPresets;
 
   NoteQuestRepository({
     required this.coreRules,
@@ -26,6 +28,7 @@ class NoteQuestRepository {
     required this.dungeonNamePart3,
     required this.dungeonTypeByRoll,
     required this.dungeonTitlePrefixByRoll,
+    required this.roomPresets,
   });
 
   static Future<NoteQuestRepository> loadFromAssets() async {
@@ -35,6 +38,7 @@ class NoteQuestRepository {
     final spellsStr = await rootBundle.loadString('assets/data/spells.json');
     final basicDungeonsStr = await rootBundle.loadString('assets/data/dungeons_basic.json');
     final deadlyDungeonsStr = await rootBundle.loadString('assets/data/dungeons_deadly.json');
+    final roomPresetsStr = await rootBundle.loadString('assets/data/room_presets.json');
 
     return fromJsonStrings(
       coreJson: coreStr,
@@ -43,6 +47,7 @@ class NoteQuestRepository {
       spellsJson: spellsStr,
       dungeonsBasicJson: basicDungeonsStr,
       dungeonsDeadlyJson: deadlyDungeonsStr,
+      roomPresetsJson: roomPresetsStr,
     );
   }
 
@@ -53,6 +58,7 @@ class NoteQuestRepository {
     required String spellsJson,
     required String dungeonsBasicJson,
     required String dungeonsDeadlyJson,
+    String? roomPresetsJson,
   }) {
     final core = jsonDecode(coreJson) as Map<String, dynamic>;
     final races = jsonDecode(racesJson) as Map<String, dynamic>;
@@ -104,6 +110,25 @@ class NoteQuestRepository {
     final part2 = (nameGen['part2'] as List<dynamic>).map((e) => (e as Map<String, dynamic>)['text'] as String).toList();
     final part3 = (nameGen['part3'] as List<dynamic>).map((e) => (e as Map<String, dynamic>)['text'] as String).toList();
 
+    final parsedPresets = <String, Map<int, Map<String, List<List<String>>>>>{};
+    if (roomPresetsJson != null && roomPresetsJson.isNotEmpty) {
+      final rawPresets = (jsonDecode(roomPresetsJson) as Map<String, dynamic>)['dungeons']
+          as Map<String, dynamic>;
+      for (final dEntry in rawPresets.entries) {
+        final floorMap = <int, Map<String, List<List<String>>>>{};
+        for (final fEntry in (dEntry.value as Map<String, dynamic>).entries) {
+          final catMap = <String, List<List<String>>>{};
+          for (final cEntry in (fEntry.value as Map<String, dynamic>).entries) {
+            catMap[cEntry.key] = (cEntry.value as List<dynamic>)
+                .map((layout) => (layout as List<dynamic>).map((row) => row as String).toList())
+                .toList();
+          }
+          floorMap[int.parse(fEntry.key)] = catMap;
+        }
+        parsedPresets[dEntry.key] = floorMap;
+      }
+    }
+
     return NoteQuestRepository(
       coreRules: core,
       basicRaces: basicRaces,
@@ -115,7 +140,24 @@ class NoteQuestRepository {
       dungeonNamePart3: part3,
       dungeonTypeByRoll: typeByRoll,
       dungeonTitlePrefixByRoll: prefixByRoll,
+      roomPresets: parsedPresets,
     );
+  }
+
+  /// Sorteia um dos 24 presets únicos para (dungeonId, andar 1..3, categoria).
+  List<String>? randomRoomPreset(
+    String dungeonId,
+    int depth,
+    String category,
+    Random rng,
+  ) {
+    final byDungeon = roomPresets[dungeonId] ?? roomPresets['palacio'];
+    if (byDungeon == null) return null;
+    final clampedFloor = depth.clamp(1, 3);
+    final byFloor = byDungeon[clampedFloor] ?? byDungeon[1];
+    final list = byFloor?[category];
+    if (list == null || list.isEmpty) return null;
+    return list[rng.nextInt(list.length)];
   }
 
   List<DungeonDef> get basicDungeons =>

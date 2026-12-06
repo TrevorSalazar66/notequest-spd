@@ -23,6 +23,7 @@ void main() {
       spellsJson: File('assets/data/spells.json').readAsStringSync(),
       dungeonsBasicJson: File('assets/data/dungeons_basic.json').readAsStringSync(),
       dungeonsDeadlyJson: File('assets/data/dungeons_deadly.json').readAsStringSync(),
+      roomPresetsJson: File('assets/data/room_presets.json').readAsStringSync(),
     );
   });
 
@@ -154,5 +155,35 @@ void main() {
     expect(state.heroPos, start);
     expect(state.backpack.length, 1);
     expect(state.groundDrops, isEmpty);
+  });
+
+  test('Carrega 5400 presets únicos (15 masmorras x 3 andares x 5 categorias x 24) e aplica com rotação', () {
+    expect(repo.roomPresets.length, 15);
+    var total = 0;
+    for (final dEntry in repo.roomPresets.entries) {
+      expect(dEntry.value.length, 3);
+      for (final fEntry in dEntry.value.entries) {
+        expect(fEntry.value.length, 5);
+        for (final cEntry in fEntry.value.entries) {
+          expect(cEntry.value.length, 24);
+          final uniqueSigs = cEntry.value.map((rows) => rows.join('|')).toSet();
+          expect(uniqueSigs.length, 24);
+          total += cEntry.value.length;
+        }
+      }
+    }
+    expect(total, 5400);
+
+    // Testa aplicação com rotação 90° em corredor vertical
+    final map = DungeonGridMap(depth: 1);
+    map.buildEntrance();
+    final northDoor = map.doors.values.firstWhere((d) => d.direction == const GridPoint(0, -1));
+    map.setTile(northDoor.pos, TileType.doorOpen);
+    final seg = map.carveSegmentBehindDoor(northDoor, 'Corredor com duas portas.', Random(1));
+    expect(seg, isNotNull);
+    final preset = repo.randomRoomPreset('palacio', 1, 'corridor', Random(1));
+    expect(preset, isNotNull);
+    map.applyPresetLayout(seg!, preset!, northDoor.direction);
+    expect(map.isWalkable(northDoor.pos + northDoor.direction), isTrue);
   });
 }

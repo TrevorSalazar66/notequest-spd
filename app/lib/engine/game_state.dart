@@ -1028,6 +1028,14 @@ class NoteQuestGameState extends ChangeNotifier {
       );
       _log('Novo segmento: ${segEntry.text}');
 
+      if (newSeg != null && newSeg.kind != SegmentKind.stairs) {
+        final presetCat = _presetCategoryFor(newSeg, segEntry.text);
+        final preset = repo.randomRoomPreset(dungeon.id, currentDepth, presetCat, _rng);
+        if (preset != null) {
+          currentMap.applyPresetLayout(newSeg, preset, door.direction);
+        }
+      }
+
       if (newSeg != null && newSeg.kind == SegmentKind.room) {
         _populateRoom(newSeg, loud: loud);
       }
@@ -1038,6 +1046,21 @@ class NoteQuestGameState extends ChangeNotifier {
       _log('Os monstros atacam primeiro!');
       _monstersTurn();
     }
+  }
+
+  String _presetCategoryFor(RoomSegment seg, String segText) {
+    if (seg.kind == SegmentKind.corridor) return 'corridor';
+    final lower = segText.toLowerCase();
+    if (lower.contains('grande') || lower.contains('salão') || (seg.width >= 7 && seg.height >= 7)) {
+      return 'large_hall';
+    }
+    if (lower.contains('comprid') || seg.width >= 7 || seg.height >= 7) {
+      return 'long_room';
+    }
+    if (lower.contains('pequen') || (seg.width <= 3 && seg.height <= 3)) {
+      return 'small_room';
+    }
+    return 'medium_room';
   }
 
   void _populateRoom(RoomSegment room, {required bool loud}) {

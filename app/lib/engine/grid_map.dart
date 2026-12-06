@@ -293,9 +293,9 @@ class DungeonGridMap {
     } else if (isCorridor) {
       kind = SegmentKind.corridor;
       if (door.direction.x != 0) {
-        sizeCandidates.addAll([(6, 3), (4, 3), (3, 3)]);
+        sizeCandidates.addAll([(7, 3), (5, 3), (3, 3)]);
       } else {
-        sizeCandidates.addAll([(3, 6), (3, 4), (3, 3)]);
+        sizeCandidates.addAll([(3, 7), (3, 5), (3, 3)]);
       }
     } else if (lower.contains('grande') || lower.contains('salão')) {
       kind = SegmentKind.room;
@@ -417,6 +417,69 @@ class DungeonGridMap {
     }
 
     return seg;
+  }
+
+  /// Aplica um layout pré-setado ASCII (24 presets por categoria x 3 andares x masmorra),
+  /// rotacionando 90 graus automaticamente quando a sala/corredor é vertical.
+  void applyPresetLayout(RoomSegment seg, List<String> asciiRows, GridPoint doorDir) {
+    if (asciiRows.isEmpty) return;
+    final srcH = asciiRows.length;
+    final srcW = asciiRows.first.length;
+
+    // Rotaciona 90° se a orientação do segmento (vertical vs horizontal) for oposta à do preset
+    final rotate = (seg.height > seg.width && srcW > srcH) ||
+        (seg.width > seg.height && srcH > srcW);
+
+    final effW = rotate ? srcH : srcW;
+    final effH = rotate ? srcW : srcH;
+
+    for (var ly = 0; ly < seg.height; ly++) {
+      for (var lx = 0; lx < seg.width; lx++) {
+        final gx = seg.x + lx;
+        final gy = seg.y + ly;
+        final gp = GridPoint(gx, gy);
+        final existing = tileAt(gp);
+        // Nunca sobrescreve escadas, baús ou altares
+        if (existing == TileType.stairsDown ||
+            existing == TileType.stairsUp ||
+            existing == TileType.chest ||
+            existing == TileType.bossAltar) {
+          continue;
+        }
+        // Mapeia coordenada proporcional se o segmento foi reduzido para caber
+        final px = (lx * effW) ~/ seg.width;
+        final py = (ly * effH) ~/ seg.height;
+        final ch = rotate ? asciiRows[px][srcW - 1 - py] : asciiRows[py][px];
+
+        final mapped = switch (ch) {
+          ',' => TileType.floorSpecial,
+          '#' => TileType.wall,
+          'P' => TileType.pillar,
+          'B' => TileType.bookshelf,
+          'F' => TileType.fountain,
+          'A' => TileType.pedestal,
+          _ => TileType.floor,
+        };
+        setTile(gp, mapped);
+      }
+    }
+
+    // Garante que os 4 pontos de acesso das bordas (portas) fiquem sempre transitáveis
+    final midX = seg.x + seg.width ~/ 2;
+    final midY = seg.y + seg.height ~/ 2;
+    for (final anchor in [
+      GridPoint(midX, seg.y),
+      GridPoint(midX, seg.y + seg.height - 1),
+      GridPoint(seg.x, midY),
+      GridPoint(seg.x + seg.width - 1, midY),
+    ]) {
+      final t = tileAt(anchor);
+      if (t != TileType.stairsDown && t != TileType.stairsUp && t != TileType.chest) {
+        if (!isWalkable(anchor)) {
+          setTile(anchor, TileType.floor);
+        }
+      }
+    }
   }
 
   /// Aplica adornos temáticos reais (estantes, fontes, pedestais) conforme o Conteúdo da Sala.
