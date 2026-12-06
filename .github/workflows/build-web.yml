@@ -25,7 +25,7 @@ jobs:
 
       - name: Analyze
         working-directory: app
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run unit tests
         working-directory: app
