@@ -32,22 +32,24 @@ class NoteQuestRepository {
   });
 
   static Future<NoteQuestRepository> loadFromAssets() async {
-    final coreStr = await rootBundle.loadString('assets/data/core_rules.json');
-    final racesStr = await rootBundle.loadString('assets/data/races.json');
-    final classesStr = await rootBundle.loadString('assets/data/classes.json');
-    final spellsStr = await rootBundle.loadString('assets/data/spells.json');
-    final basicDungeonsStr = await rootBundle.loadString('assets/data/dungeons_basic.json');
-    final deadlyDungeonsStr = await rootBundle.loadString('assets/data/dungeons_deadly.json');
-    final roomPresetsStr = await rootBundle.loadString('assets/data/room_presets.json');
+    final results = await Future.wait([
+      rootBundle.loadString('assets/data/core_rules.json'),
+      rootBundle.loadString('assets/data/races.json'),
+      rootBundle.loadString('assets/data/classes.json'),
+      rootBundle.loadString('assets/data/spells.json'),
+      rootBundle.loadString('assets/data/dungeons_basic.json'),
+      rootBundle.loadString('assets/data/dungeons_deadly.json'),
+      rootBundle.loadString('assets/data/room_presets.json'),
+    ]);
 
     return fromJsonStrings(
-      coreJson: coreStr,
-      racesJson: racesStr,
-      classesJson: classesStr,
-      spellsJson: spellsStr,
-      dungeonsBasicJson: basicDungeonsStr,
-      dungeonsDeadlyJson: deadlyDungeonsStr,
-      roomPresetsJson: roomPresetsStr,
+      coreJson: results[0],
+      racesJson: results[1],
+      classesJson: results[2],
+      spellsJson: results[3],
+      dungeonsBasicJson: results[4],
+      dungeonsDeadlyJson: results[5],
+      roomPresetsJson: results[6],
     );
   }
 

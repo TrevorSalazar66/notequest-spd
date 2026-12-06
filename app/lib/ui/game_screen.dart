@@ -86,9 +86,11 @@ class _GameScreenState extends State<GameScreen> {
         body: SafeArea(
           child: Stack(
             children: [
-              // Canvas Flame com Tileset 16x16 real
+              // Canvas Flame com Tileset 16x16 real (isolado em RepaintBoundary)
               Positioned.fill(
-                child: GameWidget(game: _flameGame),
+                child: RepaintBoundary(
+                  child: GameWidget(game: _flameGame),
+                ),
               ),
 
               // HUD Superior (estilo SPD com ícones pixel art)
