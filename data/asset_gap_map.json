@@ -1,0 +1,1272 @@
+{
+  "resumo": {
+    "sprites_ja_prontos_16x16": 33,
+    "biomas_prontos_16x16": 5,
+    "racas_basicas_faltando": 10,
+    "racas_expandidas_e_zoadas_faltando": 48,
+    "monstros_basicos_sem_sprite_dedicado": 17,
+    "chefes_basicos_unicos_faltando": 36,
+    "monstros_mortais_unicos_faltando": 36,
+    "chefes_mortais_unicos_faltando": 24
+  },
+  "races": {
+    "basica": [
+      {
+        "id": "homem_gosma",
+        "name": "Homem-Gosma",
+        "status": "faltando"
+      },
+      {
+        "id": "vagaloide",
+        "name": "Vagalóide",
+        "status": "faltando"
+      },
+      {
+        "id": "fada",
+        "name": "Fada",
+        "status": "faltando"
+      },
+      {
+        "id": "gnomo",
+        "name": "Gnomo",
+        "status": "faltando"
+      },
+      {
+        "id": "elfo",
+        "name": "Elfo",
+        "status": "faltando"
+      },
+      {
+        "id": "humano",
+        "name": "Humano",
+        "status": "aproximado (herói humano)"
+      },
+      {
+        "id": "anao",
+        "name": "Anão",
+        "status": "faltando"
+      },
+      {
+        "id": "pequenino",
+        "name": "Pequenino",
+        "status": "faltando"
+      },
+      {
+        "id": "povo_gato",
+        "name": "Povo-Gato",
+        "status": "faltando"
+      },
+      {
+        "id": "rinoceroide",
+        "name": "Rinoceróide",
+        "status": "faltando"
+      },
+      {
+        "id": "meio_dragao",
+        "name": "Meio-Dragão",
+        "status": "faltando"
+      }
+    ],
+    "incomum": [
+      {
+        "id": "vagaloide",
+        "name": "Vagalóide",
+        "status": "faltando"
+      },
+      {
+        "id": "fada",
+        "name": "Fada",
+        "status": "faltando"
+      },
+      {
+        "id": "homem_gosma",
+        "name": "Homem-Gosma",
+        "status": "faltando"
+      },
+      {
+        "id": "aboboroide",
+        "name": "Aboboróide",
+        "status": "faltando"
+      },
+      {
+        "id": "povo_gato",
+        "name": "Povo-Gato",
+        "status": "faltando"
+      },
+      {
+        "id": "meio_humano",
+        "name": "Meio-Humano",
+        "status": "faltando"
+      }
+    ],
+    "exotica": [
+      {
+        "id": "rinoceroide",
+        "name": "Rinoceróide",
+        "status": "faltando"
+      },
+      {
+        "id": "samambro",
+        "name": "Samambro",
+        "status": "faltando"
+      },
+      {
+        "id": "corvino",
+        "name": "Corvino",
+        "status": "faltando"
+      },
+      {
+        "id": "patovsky",
+        "name": "Patovsky",
+        "status": "faltando"
+      },
+      {
+        "id": "pandakhan",
+        "name": "Pandakhan",
+        "status": "faltando"
+      },
+      {
+        "id": "sharkin",
+        "name": "Sharkin",
+        "status": "faltando"
+      }
+    ],
+    "monstruosa": [
+      {
+        "id": "goblin",
+        "name": "Goblin",
+        "status": "faltando"
+      },
+      {
+        "id": "orc",
+        "name": "Orc",
+        "status": "faltando"
+      },
+      {
+        "id": "centauro",
+        "name": "Centauro",
+        "status": "faltando"
+      },
+      {
+        "id": "fungoide",
+        "name": "Fungóide",
+        "status": "faltando"
+      },
+      {
+        "id": "ogro",
+        "name": "Ogro",
+        "status": "faltando"
+      },
+      {
+        "id": "meio_dragao",
+        "name": "Meio-Dragão",
+        "status": "faltando"
+      }
+    ],
+    "zoada": [
+      {
+        "id": "steambot",
+        "name": "Steambot",
+        "status": "faltando"
+      },
+      {
+        "id": "capivoraz",
+        "name": "Capivoraz",
+        "status": "faltando"
+      },
+      {
+        "id": "blankin",
+        "name": "Blankin",
+        "status": "faltando"
+      },
+      {
+        "id": "lobisoide",
+        "name": "Lobisóide",
+        "status": "faltando"
+      },
+      {
+        "id": "tri_kri_kri",
+        "name": "Tri-kri-kri",
+        "status": "faltando"
+      },
+      {
+        "id": "gnoblin",
+        "name": "Gnoblin",
+        "status": "faltando"
+      },
+      {
+        "id": "arenoso",
+        "name": "Arenoso",
+        "status": "faltando"
+      },
+      {
+        "id": "homem_boto",
+        "name": "Homem-Boto",
+        "status": "faltando"
+      },
+      {
+        "id": "lagartichano",
+        "name": "Lagartichano",
+        "status": "faltando"
+      },
+      {
+        "id": "zumbi_esperto",
+        "name": "Zumbi Esperto",
+        "status": "faltando"
+      },
+      {
+        "id": "semi_deus",
+        "name": "Semi-deus",
+        "status": "faltando"
+      },
+      {
+        "id": "minotaurio",
+        "name": "Minotáurio",
+        "status": "faltando"
+      },
+      {
+        "id": "ser_de_fogo",
+        "name": "Ser de Fogo",
+        "status": "faltando"
+      },
+      {
+        "id": "ser_de_agua",
+        "name": "Ser de Água",
+        "status": "faltando"
+      },
+      {
+        "id": "ser_de_terra",
+        "name": "Ser de Terra",
+        "status": "faltando"
+      },
+      {
+        "id": "ser_de_ar",
+        "name": "Ser de Ar",
+        "status": "faltando"
+      },
+      {
+        "id": "saponildes",
+        "name": "Saponildes",
+        "status": "faltando"
+      },
+      {
+        "id": "povo_cao",
+        "name": "Povo-Cão",
+        "status": "faltando"
+      },
+      {
+        "id": "vampirao",
+        "name": "Vampirão",
+        "status": "faltando"
+      },
+      {
+        "id": "cachorrinho",
+        "name": "Cachorrinho",
+        "status": "faltando"
+      },
+      {
+        "id": "ponao",
+        "name": "Ponão",
+        "status": "faltando"
+      },
+      {
+        "id": "alienigena",
+        "name": "Alienîgena",
+        "status": "faltando"
+      },
+      {
+        "id": "meio_cabra",
+        "name": "Meio-Cabra",
+        "status": "faltando"
+      },
+      {
+        "id": "metamorfo",
+        "name": "Metamorfo",
+        "status": "faltando"
+      },
+      {
+        "id": "keyroz",
+        "name": "Keyroz",
+        "status": "faltando"
+      },
+      {
+        "id": "olavoides",
+        "name": "Olavoides",
+        "status": "faltando"
+      },
+      {
+        "id": "mimiminion",
+        "name": "Mimiminion",
+        "status": "faltando"
+      },
+      {
+        "id": "sereia_reversa",
+        "name": "Sereia reversa",
+        "status": "faltando"
+      },
+      {
+        "id": "jenypher",
+        "name": "Jenypher",
+        "status": "faltando"
+      },
+      {
+        "id": "coutim",
+        "name": "Coutim",
+        "status": "faltando"
+      },
+      {
+        "id": "levent",
+        "name": "Levent",
+        "status": "faltando"
+      },
+      {
+        "id": "aesir",
+        "name": "Aesir",
+        "status": "faltando"
+      },
+      {
+        "id": "fira",
+        "name": "Fira",
+        "status": "faltando"
+      },
+      {
+        "id": "mahok",
+        "name": "Mahok",
+        "status": "faltando"
+      },
+      {
+        "id": "tailox",
+        "name": "Tailox",
+        "status": "faltando"
+      },
+      {
+        "id": "juban",
+        "name": "Juban",
+        "status": "faltando"
+      }
+    ]
+  },
+  "classes": {
+    "basicas": [
+      {
+        "id": "mendigo",
+        "name": "Mendigo",
+        "weapon": "Pedaço de Pau",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "coveiro",
+        "name": "Coveiro",
+        "weapon": "Pá",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "nobre",
+        "name": "Nobre",
+        "weapon": "Rapieira",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "estudante",
+        "name": "Estudante",
+        "weapon": "Adaga",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "ferreiro",
+        "name": "Ferreiro",
+        "weapon": "Martelo",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "guarda",
+        "name": "Guarda",
+        "weapon": "Espada Curta",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "cozinheiro",
+        "name": "Cozinheiro",
+        "weapon": "Cutelo",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "chaveiro",
+        "name": "Chaveiro",
+        "weapon": "Adaga",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "lenhador",
+        "name": "Lenhador",
+        "weapon": "Machado",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "minerador",
+        "name": "Minerador",
+        "weapon": "Picareta",
+        "status": "faltando_icone_e_visual"
+      },
+      {
+        "id": "gladiador",
+        "name": "Gladiador",
+        "weapon": "Espada Curta",
+        "status": "faltando_icone_e_visual"
+      }
+    ],
+    "avancadas_count": 45,
+    "avancadas_names": [
+      "Vingador",
+      "Impiedoso",
+      "Goblinator",
+      "Minerador",
+      "Coveiro",
+      "Gladiador",
+      "Limpa-Esgoto",
+      "Colecionador",
+      "Hotep",
+      "Dedetizador",
+      "Mata-Orc",
+      "Dragonslayer",
+      "Guarda",
+      "Helsing",
+      "Estudante",
+      "Lenhador",
+      "Caça-Fantasma",
+      "Cozinheiro",
+      "Ferreiro",
+      "Ambidestro",
+      "Mago",
+      "Guerreiro",
+      "Comerciante",
+      "Pirata",
+      "Sobrevivente",
+      "Ladrão",
+      "Multidestro",
+      "Nobre",
+      "Clérigo",
+      "Druida",
+      "Necromante",
+      "Bardo",
+      "Paladino",
+      "Anti-Paladino",
+      "Elementalista",
+      "Campeão",
+      "Cavaleiro",
+      "Necromestre",
+      "Assassino",
+      "Alquimista",
+      "Arcano",
+      "Lich",
+      "Lorde",
+      "Rei",
+      "Imperador"
+    ]
+  },
+  "monsters_basic": {
+    "Minotauro": {
+      "status": "aproximado",
+      "current": "mob_brute (precisa sprite próprio)"
+    },
+    "Orcs": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Orc": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Ratos Gigantes": {
+      "status": "coberto",
+      "current": "mob_rat"
+    },
+    "Goblins": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Sentinelas de Aço": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Fungóides": {
+      "status": "coberto",
+      "current": "mob_fungus"
+    },
+    "Golem Ossos": {
+      "status": "aproximado",
+      "current": "mob_golem (variações: Ossos, Serpentes, Lixo)"
+    },
+    "Limo Vivo": {
+      "status": "coberto",
+      "current": "mob_slime"
+    },
+    "Vampiro Criado": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Sangue Suga Gigante": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Esqueletos": {
+      "status": "coberto",
+      "current": "mob_skeleton"
+    },
+    "Carniçal": {
+      "status": "aproximado",
+      "current": "mob_ghoul"
+    },
+    "Morcegos": {
+      "status": "coberto",
+      "current": "mob_bat"
+    },
+    "Aranha Gigante": {
+      "status": "coberto",
+      "current": "mob_spider"
+    },
+    "Aranhas Gigantes": {
+      "status": "coberto",
+      "current": "mob_spider"
+    },
+    "Fantasma do Príncipe": {
+      "status": "coberto",
+      "current": "mob_ghost"
+    },
+    "Esqueletos Soldados": {
+      "status": "coberto",
+      "current": "mob_skeleton"
+    },
+    "Sentinela de Aço": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Escorpiões": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Fogo-Vivo": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Anjos Guerreiros": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Anjo Sentinela": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Golem de Serpentes": {
+      "status": "aproximado",
+      "current": "mob_golem (variações: Ossos, Serpentes, Lixo)"
+    },
+    "Gárgula": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Imps": {
+      "status": "coberto",
+      "current": "mob_imp"
+    },
+    "Cultistas": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Serpentes": {
+      "status": "coberto",
+      "current": "mob_snake"
+    }
+  },
+  "bosses_basic": [
+    {
+      "dungeon": "Palácio",
+      "name": "Barão Zumbi",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Palácio",
+      "name": "Rei Louco",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Palácio",
+      "name": "Dama Fantasma",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Palácio",
+      "name": "Gárgulas Profanas",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Palácio",
+      "name": "Necromante",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Palácio",
+      "name": "Rei Orc",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Rainha Aranha",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Pudim da Morte",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Barqueiro da Morte",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Mestre Vampiro",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Guerreiro Eterno",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cripta",
+      "name": "Besta Vampírica",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Imperador Escorpião",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Rei Esqueleto",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Rainha das Mãos de Lâminas",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Rei Fantasma",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Sete Reis Necróticos",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Tumba",
+      "name": "Lich",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Deus Rato",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Guardiões Etéreos",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Aberração",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Deusa sem Rosto",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Deus da Destruição",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Santuário",
+      "name": "Anjo da Vingança",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Deus Tentáculo",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Besta Sangrenta",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Horror Miante",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Três Vigias",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Lorde Demônio",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Templo",
+      "name": "Deus Serpente",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Serpente de Fogo",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Vespa Gigante do Ferrão Mortal",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Cães Infernais",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Medusa",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Ogro Maldito",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Calabouço",
+      "name": "Dragão",
+      "status": "faltando_boss_unico"
+    }
+  ],
+  "monsters_deadly": {
+    "Enxame de Ratos": {
+      "status": "coberto",
+      "current": "mob_rat"
+    },
+    "Enxame de Baratas": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Verme dos Esgotos": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Golem de Lixo": {
+      "status": "aproximado",
+      "current": "mob_golem (variações: Ossos, Serpentes, Lixo)"
+    },
+    "Bandidos": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Crocodilo Gigante": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Líder Orc": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Esqueleto de Anão": {
+      "status": "coberto",
+      "current": "mob_skeleton"
+    },
+    "Fantasma Anão": {
+      "status": "coberto",
+      "current": "mob_ghost"
+    },
+    "Golem Ossos e Pedra": {
+      "status": "aproximado",
+      "current": "mob_golem (variações: Ossos, Serpentes, Lixo)"
+    },
+    "Sacerdotisa Mumificada": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Soldados Mumificados": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Escaravelhos Gigantes": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Estátua do Deus Chacal": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Líder de Tribo Javaligor": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Soldados Javaligor": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Goblin Assassino": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Pantera": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Morcego Gigante": {
+      "status": "coberto",
+      "current": "mob_bat"
+    },
+    "Estátua do Deus Sol": {
+      "status": "aproximado",
+      "current": "mob_statue (precisa sprite próprio)"
+    },
+    "Serpente Emplumada": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Ogro Costurado": {
+      "status": "aproximado",
+      "current": "mob_brute (precisa sprite próprio)"
+    },
+    "Olho Flutuante": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Zumbis Tóxicos": {
+      "status": "aproximado",
+      "current": "mob_ghoul"
+    },
+    "Zumbi Tóxico": {
+      "status": "aproximado",
+      "current": "mob_ghoul"
+    },
+    "Cadeiras Vivas": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Bolha Assassina": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Ratos Mutantes": {
+      "status": "coberto",
+      "current": "mob_rat"
+    },
+    "Cães Tóxicos": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Aberração": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Lich": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Rei Fantasma": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Rainha das Mãos de Lâminas": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Bolo de Aniversário mal digerido": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Carrapato Gigante": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Orc Limpador de Tripas": {
+      "status": "coberto",
+      "current": "mob_imp"
+    },
+    "Verme de Carniça": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Hemogoblin": {
+      "status": "aproximado",
+      "current": "mob_gnoll (precisa separar Goblin vs Orc)"
+    },
+    "Lombriga Gigante": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Lombrigas Gigantes": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    },
+    "Ogro Mercenário da Facção": {
+      "status": "aproximado",
+      "current": "mob_brute (precisa sprite próprio)"
+    },
+    "Fungomestre": {
+      "status": "coberto",
+      "current": "mob_fungus"
+    },
+    "Urso Pardo": {
+      "status": "faltando",
+      "current": "nenhum sprite dedicado"
+    }
+  },
+  "bosses_deadly": [
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "A Morte",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "Bolrag",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "Minotauro",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "Espírito do Rei Anão",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "Líder Xamã Orc + 3 Orcs",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Cidadela dos Anões",
+      "name": "Rei Amaldiçoado",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Imperador Escorpião",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Rei do Deserto",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Rainha Eterna + 10 Soldados Mumificados",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Miragem Maldita",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Escaravelho Gigante Alado",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Pirâmide",
+      "name": "Deus Chacal",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Medusa",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Crânio Sagrado",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Hagork, Deus dos Orcs",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Pavão Misterioso",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Sacerdotisa Emplumada",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Zigurate",
+      "name": "Deus Sol",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Rei Alquimista",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Abominação Alquímica",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Bolha Explosiva",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Fera Tóxica",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Monstrinho Inflamável",
+      "status": "faltando_boss_unico"
+    },
+    {
+      "dungeon": "Laboratório",
+      "name": "Rei Alquimista (Forte)",
+      "status": "faltando_boss_unico"
+    }
+  ],
+  "biomes": {
+    "cobertos_16x16": [
+      "city (Palácio/Santuário)",
+      "prison (Cripta/Tumba)",
+      "halls (Templo/Necrópole)",
+      "sewers (Calabouço/Esgotos)",
+      "caves (Caverna/Mina)"
+    ],
+    "faltando_dedicados": [
+      "Pirâmide (arenito egípcio, hieróglifos, sarcófagos)",
+      "Zigurate (pedra maia/asteca, musgo, altares solares)",
+      "Laboratório (alquimia, frascos, caldeirões, grades)",
+      "Entranhas (orgânico: carne, muco, tentáculos, poros)",
+      "Mapa Hexagonal Mundo Expandido (8 terrenos: Planície, Montanha, Floresta, Pântano, Deserto, Geleira, Tundra, Água + localidades)",
+      "4 Outros Mundos (Inferno/Magma, Mundo dos Mortos/Neblina, Pesadelum/Sangue+Espinhos, Mundo dos Doces/Caramelo+Pirulito)"
+    ]
+  },
+  "vfx_and_traps": {
+    "magias_basicas_vfx": [
+      "Cura",
+      "Luz",
+      "Teletransporte",
+      "Raio de Gelo",
+      "Relâmpago",
+      "Bola de Fogo"
+    ],
+    "magias_expandidas_vfx": [
+      "Abrir Portal",
+      "Absorver Alma",
+      "Armadura de Pedra",
+      "Banir Mortos",
+      "Bola de Fogo",
+      "Camuflagem",
+      "Chuva de Insetos",
+      "Corpo Etéreo",
+      "Criar Comida",
+      "Cura Natural",
+      "Desmoronamento",
+      "Escudo Mágico",
+      "Fogo dos Mortos",
+      "Invocar Elemental",
+      "Invocar Esqueleto",
+      "Invocar Lobo",
+      "Invocar Mortos",
+      "Paralisar",
+      "Raio de Gelo",
+      "Rajada Mágica",
+      "Recarregar Mana",
+      "Relâmpago",
+      "Vimes",
+      "Voar"
+    ],
+    "tracos_e_status_vfx": [
+      "Explosão (Explosivo)",
+      "Chama/Labareda (Fogo)",
+      "Dano Venenoso/Gotas Verdes (Veneno)",
+      "Teia/Gelo (Paralisar)",
+      "Brilho Etéreo (Intangível)",
+      "Escudo de Pedra (Corpo de Pedra)",
+      "Cura/Regeneração (+PV verde)",
+      "Crítico/Ponto Fraco (flash dourado)",
+      "Morte Súbita (foice/caveira)",
+      "Invocação Necromancia/Horda",
+      "Animação de corte/golpe da arma",
+      "Número flutuante de dano/cura"
+    ],
+    "armadilhas_tiles_vfx": [
+      "Lâmina de Teto",
+      "Jorro de Ácido",
+      "Fosso / Buraco com Estacas",
+      "Dardo de Parede",
+      "Lanças do Chão",
+      "Martelo Gigante",
+      "Desmoronamento",
+      "Grade de Prisão",
+      "Nuvem de Gás",
+      "Círculo Mágico / Portal"
+    ]
+  },
+  "items_unique": {
+    "weapons_basic": [
+      "Adaga",
+      "Alabarda",
+      "Castiçal",
+      "Chicote",
+      "Cimitarra",
+      "Espada",
+      "Espeto",
+      "Facão",
+      "Foice",
+      "Fêmur",
+      "Gadanha",
+      "Garra",
+      "Glaive",
+      "Kukri",
+      "Lança",
+      "Lança Longa",
+      "Machado",
+      "Martelo",
+      "Maça",
+      "Montante",
+      "Panela",
+      "Picareta",
+      "Pá",
+      "Rapieira",
+      "Sabre",
+      "Serrote"
+    ],
+    "weapons_deadly": [
+      "Cajado",
+      "Cano",
+      "Cetro",
+      "Chave de Boca",
+      "Clava",
+      "Cutelo",
+      "Katar",
+      "Kopesh",
+      "Machadão",
+      "Marreta"
+    ],
+    "wonders_basic": [
+      "Amuleto dos Mortos",
+      "Apito Goblin",
+      "Chapéu do Bobo",
+      "Chave Mestra",
+      "Colar de Alho",
+      "Coroa do Príncipe Degolado",
+      "Lamparina",
+      "Poção Abençoada",
+      "Poção Mão na Roda",
+      "Poção da Cor que Veio do Além",
+      "Poção da Fúria",
+      "Poção da Luminescência",
+      "Poção da Salamandra",
+      "Poção da Sorte",
+      "Safira da Magia",
+      "Sandálias do Imperador",
+      "Vela dos Protetores"
+    ],
+    "relics_and_specials": [
+      "6 Relíquias Anãs (Cidadela)",
+      "6 Relíquias Esquecidas (Necrópole)",
+      "6 Poções de Laboratório + Efeitos de Mutação",
+      "6 Tesouros do Mundo dos Doces (Pirulito Gigante, Ovo de Páscoa, etc.)"
+    ]
+  },
+  "realm_and_companions": {
+    "mercenarios": [
+      "Segurador de Tocha",
+      "Capanga",
+      "Bufão",
+      "Arrombador",
+      "Guarda Costas",
+      "Menestrel",
+      "Mago de Aluguel",
+      "Veterano de Guerra",
+      "Rastreador Elfo",
+      "Soldado Élfico",
+      "Minerador Anão",
+      "Soldado Anão",
+      "Ajudante Gnomo",
+      "Goblin ajudante",
+      "Soldado Orc",
+      "Ogro de Carga"
+    ],
+    "animais": [
+      "Gato",
+      "Cachorro",
+      "Cobra",
+      "Corvo",
+      "Águia",
+      "Coruja",
+      "Macaco",
+      "Bode",
+      "Lobo",
+      "Urso Polar",
+      "Tigre"
+    ],
+    "montarias": [
+      "Cavalo",
+      "Camelo",
+      "Llama",
+      "Lobo Gigante",
+      "Mamute",
+      "Raptor",
+      "Golfinho",
+      "Grifo"
+    ],
+    "construcoes": [
+      "Casa",
+      "Torre",
+      "Palácio",
+      "Castelo",
+      "Cidade",
+      "Fortaleza"
+    ],
+    "campeoes_arena": [
+      "O Ceifador",
+      "O Rocha",
+      "Verme Gigante",
+      "Ogro Verde",
+      "Aranha de Guerra",
+      "Bárbaro de Tanguinha",
+      "Ogro & Goblin",
+      "Orc Gladiador",
+      "Goblin Gladiador",
+      "Anão Furioso",
+      "Elfa Berserker",
+      "Sentinela de Bronze",
+      "O Matador Mascarado",
+      "Ogro Gladiador"
+    ]
+  }
+}
