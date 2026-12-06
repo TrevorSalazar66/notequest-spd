@@ -152,6 +152,47 @@ class PendingDoorChoice {
   const PendingDoorChoice({required this.door, required this.message});
 }
 
+class GroundDrop {
+  final int id;
+  final GridPoint pos;
+  final int coins;
+  final int keys;
+  final BackpackItem? item;
+  final String rarity; // common, gold, potion, magic
+
+  const GroundDrop({
+    required this.id,
+    required this.pos,
+    this.coins = 0,
+    this.keys = 0,
+    this.item,
+    this.rarity = 'common',
+  });
+
+  String get iconAsset {
+    if (coins > 0 && item == null) return 'ui/item_coin.png';
+    if (keys > 0 && item == null) return 'ui/item_key.png';
+    final it = item;
+    if (it == null) return 'ui/item_bag.png';
+    final n = it.name.toLowerCase();
+    if (n.contains('lamparina')) return 'ui/item_lantern.png';
+    if (n.contains('chave')) return 'ui/item_master_key.png';
+    if (n.contains('coroa')) return 'ui/item_crown.png';
+    if (n.contains('fúria')) return 'ui/item_elixir_fury.png';
+    if (n.contains('sorte')) return 'ui/item_elixir_luck.png';
+    if (n.contains('jóia') || n.contains('safira') || n.contains('rubi')) {
+      return 'ui/item_gem.png';
+    }
+    return switch (it.kind) {
+      'potion_hp' || 'potion_mana' => 'ui/item_potion.png',
+      'scroll' => 'ui/item_scroll.png',
+      'weapon' => 'ui/item_sword.png',
+      'armor' => 'ui/item_armor.png',
+      _ => 'ui/item_coin.png',
+    };
+  }
+}
+
 class VisualEffectEvent {
   final String vfxKey; // vfx_slash, vfx_fireball, vfx_ice, vfx_lightning, vfx_heal, vfx_poison, vfx_teleport, vfx_death
   final GridPoint pos;
@@ -214,7 +255,13 @@ class NoteQuestGameState extends ChangeNotifier {
   late GridPoint heroPos;
 
   final List<MonsterEntity> monsters = [];
+  final List<GroundDrop> groundDrops = [];
   int _nextMonsterId = 1;
+  int _nextDropId = 1;
+
+  // Auto-walk estilo SPD (caminho A* seguido automaticamente até parar/encontrar perigo)
+  final List<GridPoint> autoWalkPath = [];
+  GridPoint? pendingAutoInteractTarget;
 
   // Fluxo & UI
   RunStatus status = RunStatus.playing;
@@ -476,6 +523,9 @@ class NoteQuestGameState extends ChangeNotifier {
 
     floors.clear();
     monsters.clear();
+    groundDrops.clear();
+    autoWalkPath.clear();
+    pendingAutoInteractTarget = null;
     currentDepth = 1;
     _enterFloor(1);
 
@@ -538,6 +588,9 @@ class NoteQuestGameState extends ChangeNotifier {
   void _enterFloor(int depth) {
     currentDepth = depth;
     monsters.clear();
+    groundDrops.clear();
+    autoWalkPath.clear();
+    pendingAutoInteractTarget = null;
     final isBossFloor = dungeon.hasBoss && depth >= 3;
     final map = DungeonGridMap(depth: depth);
     final startSeg = map.buildEntrance(isBossFloor: isBossFloor);
@@ -583,12 +636,88 @@ class NoteQuestGameState extends ChangeNotifier {
     FieldOfView.compute(currentMap, heroPos, radius);
   }
 
-  /// Interação principal por toque/clique no tile (estilo Shattered Pixel Dungeon).
+  /// Cancela qualquer caminhada automática em andamento.
+  void cancelAutoWalk() {
+    autoWalkPath.clear();
+    pendingAutoInteractTarget = null;
+  }
+
+  /// Avança 1 passo da fila de auto-walk (chamado pelo loop do Flame a cada ~0.10s).
+  /// Para automaticamente se aparecer inimigo visível, porta trancada, armadilha ou morte.
+  void tickAutoWalk() {
+    if (status != RunStatus.playing || pendingDoorChoice != null) {
+      cancelAutoWalk();
+      return;
+    }
+    if (hasActiveCombat && !stealthActive) {
+      cancelAutoWalk();
+      notifyListeners();
+      return;
+    }
+    if (autoWalkPath.isEmpty) {
+      if (pendingAutoInteractTarget != null) {
+        final tgt = pendingAutoInteractTarget!;
+        pendingAutoInteractTarget = null;
+        _tryInteractAt(tgt);
+        notifyListeners();
+      }
+      return;
+    }
+
+    final next = autoWalkPath.removeAt(0);
+    final nextTile = currentMap.tileAt(next);
+
+    // Se o próximo tile é uma porta fechada ou trancada, interage e para
+    if (nextTile == TileType.doorUnchecked || nextTile == TileType.doorLocked) {
+      cancelAutoWalk();
+      _interactWithDoor(next);
+      notifyListeners();
+      return;
+    }
+
+    // Se algum monstro ocupou o caminho, para imediatamente
+    if (_monsterAt(next) != null) {
+      cancelAutoWalk();
+      notifyListeners();
+      return;
+    }
+
+    _stepHeroTo(next);
+
+    // Se após o passo apareceu combate ou chegamos ao destino com interação pendente
+    if (hasActiveCombat && !stealthActive) {
+      cancelAutoWalk();
+    } else if (autoWalkPath.isEmpty && pendingAutoInteractTarget != null) {
+      final tgt = pendingAutoInteractTarget!;
+      pendingAutoInteractTarget = null;
+      _tryInteractAt(tgt);
+    }
+    notifyListeners();
+  }
+
+  void _tryInteractAt(GridPoint target) {
+    final tile = currentMap.tileAt(target);
+    if (tile == TileType.chest && heroPos.chebyshevTo(target) <= 1) {
+      _openChest(target);
+    } else if (tile == TileType.stairsDown && heroPos.chebyshevTo(target) <= 1) {
+      if (!hasActiveCombat) {
+        _log('Você desce para o nível ${currentDepth + 1}...');
+        _enterFloor(currentDepth + 1);
+      }
+    }
+  }
+
+  /// Interação principal por toque/clique no tile (estilo Shattered Pixel Dungeon):
+  /// - Tocar em inimigo adjacente -> ataca
+  /// - Tocar em tile/porta/baú/escada distante -> calcula melhor caminho A* e caminha automaticamente!
   void handleTileTap(GridPoint target) {
     if (status != RunStatus.playing || pendingDoorChoice != null) return;
     if (!currentMap.inBounds(target)) return;
 
-    // 1. Se tocou em um monstro vivo adjacente -> atacar!
+    // Se já estava andando automaticamente e o usuário clicou de novo, recalcula ou interrompe
+    cancelAutoWalk();
+
+    // 1. Se tocou em um monstro vivo -> atacar se adjacente, ou dar 1 passo em direção a ele
     final targetMonster = _monsterAt(target);
     if (targetMonster != null && targetMonster.isAlive) {
       if (heroPos.chebyshevTo(target) <= 1) {
@@ -596,7 +725,6 @@ class NoteQuestGameState extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      // Caminha 1 passo em direção ao monstro
       final path = Pathfinding.findPath(
         currentMap,
         heroPos,
@@ -611,7 +739,7 @@ class NoteQuestGameState extends ChangeNotifier {
       return;
     }
 
-    // 2. Se tocou em porta adjacente -> verificar/abrir!
+    // 2. Se tocou em porta adjacente -> verificar/abrir imediatamente
     final tile = currentMap.tileAt(target);
     if ((tile == TileType.doorUnchecked || tile == TileType.doorLocked) &&
         heroPos.manhattanTo(target) == 1) {
@@ -620,14 +748,14 @@ class NoteQuestGameState extends ChangeNotifier {
       return;
     }
 
-    // 3. Se tocou em baú adjacente ou sob os pés -> abrir baú!
+    // 3. Se tocou em baú adjacente ou sob os pés -> abrir baú
     if (tile == TileType.chest && heroPos.chebyshevTo(target) <= 1) {
       _openChest(target);
       notifyListeners();
       return;
     }
 
-    // 4. Se tocou na escadaria de descida sob os pés ou adjacente -> descer andar!
+    // 4. Se tocou na escadaria de descida sob os pés ou adjacente -> descer andar
     if (tile == TileType.stairsDown && heroPos.chebyshevTo(target) <= 1) {
       if (hasActiveCombat) {
         _log('Derrote os monstros visíveis antes de descer a escadaria!');
@@ -639,15 +767,19 @@ class NoteQuestGameState extends ChangeNotifier {
       return;
     }
 
-    // 5. Movimento por pathfinding A* (1 passo por toque para manter controle tático por turno)
+    // 5. Movimento por pathfinding A*:
+    // Em combate ativo: 1 passo tático por clique; fora de combate: segue o caminho inteiro automaticamente!
+    final isDoorGoal = tile == TileType.doorUnchecked || tile == TileType.doorLocked;
     final path = Pathfinding.findPath(
       currentMap,
       heroPos,
       target,
       blocked: _occupiedByMonsters(),
-      allowGoalNonWalkable: tile == TileType.doorUnchecked || tile == TileType.doorLocked,
+      allowGoalNonWalkable: isDoorGoal,
     );
-    if (path.isNotEmpty) {
+    if (path.isEmpty) return;
+
+    if (hasActiveCombat && !stealthActive) {
       final next = path.first;
       final nextTile = currentMap.tileAt(next);
       if (nextTile == TileType.doorUnchecked || nextTile == TileType.doorLocked) {
@@ -655,8 +787,16 @@ class NoteQuestGameState extends ChangeNotifier {
       } else {
         _stepHeroTo(next);
       }
-      notifyListeners();
+    } else {
+      // Inicia auto-walk fluido (dá o 1º passo imediatamente e enfileira o restante)
+      autoWalkPath.addAll(path);
+      if (tile == TileType.chest || tile == TileType.stairsDown) {
+        pendingAutoInteractTarget = target;
+      }
+      tickAutoWalk();
+      return;
     }
+    notifyListeners();
   }
 
   /// Move o herói em uma direção cardinal (teclado WASD / setas).
@@ -680,13 +820,94 @@ class NoteQuestGameState extends ChangeNotifier {
       _openChest(heroPos);
     }
 
-    // Verifica se há cadáver de personagem anterior nesta posição
+    // Verifica se há cadáver ou drops físicos nesta posição
     _checkCorpsePickup();
+    _checkGroundDropPickup();
 
     if (hasActiveCombat && !stealthActive) {
       _monstersTurn();
     }
     _autoSave();
+  }
+
+  void _spawnDrop(
+    GridPoint pos, {
+    int coins = 0,
+    int keys = 0,
+    BackpackItem? item,
+    String rarity = 'common',
+  }) {
+    groundDrops.add(
+      GroundDrop(
+        id: _nextDropId++,
+        pos: pos,
+        coins: coins,
+        keys: keys,
+        item: item,
+        rarity: rarity,
+      ),
+    );
+  }
+
+  void _checkGroundDropPickup() {
+    final here = groundDrops.where((d) => d.pos == heroPos).toList();
+    if (here.isEmpty) return;
+    for (final drop in here) {
+      if (drop.coins > 0) {
+        coins += drop.coins;
+        emitVfx('vfx_heal', heroPos, text: '+${drop.coins}\$', colorArgb: 0xFFFFCA28);
+        _log('Você coletou ${drop.coins} moeda(s) do chão.');
+        groundDrops.remove(drop);
+      } else if (drop.keys > 0) {
+        keys += drop.keys;
+        emitVfx('vfx_heal', heroPos, text: '+1 Chave', colorArgb: 0xFF81D4FA);
+        _log('Você pegou uma Chave do chão!');
+        groundDrops.remove(drop);
+      } else if (drop.item != null) {
+        if (backpack.length < 10) {
+          backpack.add(drop.item!);
+          emitVfx('vfx_heal', heroPos, text: drop.item!.name, colorArgb: 0xFFFFD54F);
+          _log('Pegou do chão: ${drop.item!.name}.');
+          groundDrops.remove(drop);
+        } else {
+          _log('Mochila cheia (10/10)! ${drop.item!.name} permanece no chão.');
+        }
+      }
+    }
+  }
+
+  /// Larga um item da mochila fisicamente no chão (estilo SPD).
+  void dropBackpackItem(int index) {
+    if (index < 0 || index >= backpack.length) return;
+    final item = backpack.removeAt(index);
+    final rarity = item.kind == 'magic' || item.kind == 'wonder'
+        ? 'magic'
+        : (item.kind == 'potion_hp' || item.kind == 'potion_mana' ? 'potion' : 'common');
+    _spawnDrop(heroPos, item: item, rarity: rarity);
+    _log('Você largou ${item.name} no chão.');
+    _autoSave();
+    notifyListeners();
+  }
+
+  /// Desequipa uma peça de armadura e devolve para a mochila (estilo SPD).
+  void unequipArmor(String slot) {
+    final armor = equippedArmor[slot];
+    if (armor == null) return;
+    if (backpack.length >= 10) {
+      _log('Mochila cheia! Não é possível desequipar ${armor.name}.');
+      notifyListeners();
+      return;
+    }
+    equippedArmor.remove(slot);
+    backpack.add(BackpackItem(
+      name: armor.name,
+      description: '${armor.currentHp}/${armor.maxHp} PV (${armor.slot})',
+      kind: 'armor',
+      armor: armor,
+    ));
+    _log('Desequipou ${armor.name}.');
+    _autoSave();
+    notifyListeners();
   }
 
   void _checkCorpsePickup() {
@@ -1072,18 +1293,18 @@ class NoteQuestGameState extends ChangeNotifier {
       _log('Homem-Gosma: você engolfa o corpo e recupera todos os PV!');
     }
 
-    // Traço: Espólios
+    // Traço: Espólios (agora dropa fisicamente no chão estilo SPD!)
     if (m.hasTrait('Espólios')) {
       final r = dice.d6();
       if (r == 6) {
-        _log('Espólios (6): você achou 1 Tesouro!');
-        _grantTreasure();
+        _log('Espólios (6): ${m.name} deixou cair um Tesouro no chão!');
+        _grantTreasure(dropAt: m.pos);
       } else if (r == 5) {
-        keys++;
-        _log('Espólios (5): você achou 1 Chave!');
+        _spawnDrop(m.pos, keys: 1, rarity: 'magic');
+        _log('Espólios (5): ${m.name} deixou cair 1 Chave no chão!');
       } else {
-        coins++;
-        _log('Espólios ($r): você achou 1 moeda.');
+        _spawnDrop(m.pos, coins: 1, rarity: 'gold');
+        _log('Espólios ($r): ${m.name} deixou cair 1 moeda no chão.');
       }
     }
 
@@ -1257,7 +1478,7 @@ class NoteQuestGameState extends ChangeNotifier {
     }
   }
 
-  void _grantTreasure() {
+  void _grantTreasure({GridPoint? dropAt}) {
     final table = dungeon.rewards['tesouro'];
     if (table == null || table.isEmpty) return;
     final r = dice.d6();
@@ -1266,69 +1487,93 @@ class NoteQuestGameState extends ChangeNotifier {
     final lower = text.toLowerCase();
 
     if (lower.contains('coluna maravilha')) {
-      _grantFromRewardColumn('maravilha', 'wonder');
+      _grantFromRewardColumn('maravilha', 'wonder', dropAt: dropAt);
       return;
     }
     if (lower.contains('coluna item mágico')) {
-      _grantFromRewardColumn('item_magico', 'magic');
+      _grantFromRewardColumn('item_magico', 'magic', dropAt: dropAt);
       return;
     }
     if (lower.contains('tabela arma') && dungeon.weapons.isNotEmpty) {
       final w = dungeon.weapons[dice.d6().clamp(1, dungeon.weapons.length) - 1];
-      _addToBackpack(BackpackItem(
-        name: w.name,
-        description: 'Dano ${w.damage}${w.twoHanded ? " (Duas Mãos)" : ""}',
-        kind: 'weapon',
-        weapon: w,
-      ));
+      _deliverItem(
+        BackpackItem(
+          name: w.name,
+          description: 'Dano ${w.damage}${w.twoHanded ? " (Duas Mãos)" : ""}',
+          kind: 'weapon',
+          weapon: w,
+        ),
+        dropAt: dropAt,
+        rarity: 'common',
+      );
       return;
     }
     if (lower.contains('poção de vida')) {
-      _addToBackpack(const BackpackItem(
-        name: 'Poção de Vida',
-        description: 'Recupera todos os PV.',
-        kind: 'potion_hp',
-      ));
+      _deliverItem(
+        const BackpackItem(
+          name: 'Poção de Vida',
+          description: 'Recupera todos os PV.',
+          kind: 'potion_hp',
+        ),
+        dropAt: dropAt,
+        rarity: 'potion',
+      );
       return;
     }
     if (lower.contains('poção de magia') || lower.contains('poção de mana')) {
-      _addToBackpack(const BackpackItem(
-        name: 'Poção de Magia',
-        description: 'Recupera todos os usos de Magia.',
-        kind: 'potion_mana',
-      ));
+      _deliverItem(
+        const BackpackItem(
+          name: 'Poção de Magia',
+          description: 'Recupera todos os usos de Magia.',
+          kind: 'potion_mana',
+        ),
+        dropAt: dropAt,
+        rarity: 'potion',
+      );
       return;
     }
     if (lower.contains('pergaminho mágico')) {
       final spell = repo.basicSpellBy1d6(dice.d6());
-      _addToBackpack(BackpackItem(
-        name: 'Pergaminho: ${spell.name}',
-        description: spell.effect,
-        kind: 'scroll',
-        scrollSpell: spell,
-      ));
+      _deliverItem(
+        BackpackItem(
+          name: 'Pergaminho: ${spell.name}',
+          description: spell.effect,
+          kind: 'scroll',
+          scrollSpell: spell,
+        ),
+        dropAt: dropAt,
+        rarity: 'magic',
+      );
       return;
     }
     if (lower.contains('jóia')) {
       final val = dice.rollNd6(2) * 10;
-      _addToBackpack(BackpackItem(
-        name: 'Jóia Valiosa',
-        description: 'Vale $val moedas na cidade.',
-        kind: 'treasure',
-        sellValue: val,
-      ));
+      _deliverItem(
+        BackpackItem(
+          name: 'Jóia Valiosa',
+          description: 'Vale $val moedas na cidade.',
+          kind: 'treasure',
+          sellValue: val,
+        ),
+        dropAt: dropAt,
+        rarity: 'gold',
+      );
       return;
     }
 
-    _addToBackpack(BackpackItem(
-      name: text.split('(').first.trim(),
-      description: text,
-      kind: 'treasure',
-      sellValue: 3,
-    ));
+    _deliverItem(
+      BackpackItem(
+        name: text.split('(').first.trim(),
+        description: text,
+        kind: 'treasure',
+        sellValue: 3,
+      ),
+      dropAt: dropAt,
+      rarity: 'gold',
+    );
   }
 
-  void _grantFromRewardColumn(String col, String kind) {
+  void _grantFromRewardColumn(String col, String kind, {GridPoint? dropAt}) {
     final table = dungeon.rewards[col];
     if (table == null || table.isEmpty) return;
     final entry = table[dice.d6() - 1];
@@ -1350,16 +1595,75 @@ class NoteQuestGameState extends ChangeNotifier {
       return;
     }
 
-    _addToBackpack(BackpackItem(
-      name: entry.text.split('(').first.trim(),
-      description: entry.text,
-      kind: kind,
-    ));
+    // Se for [Armadura] ... ou [Arma] ... gera equipável real com stats!
+    if (entry.text.contains('[Armadura]') && dungeon.armors.isNotEmpty) {
+      final base = dungeon.armors[dice.d6().clamp(1, dungeon.armors.length) - 1];
+      final suffix = entry.text.replaceFirst('[Armadura]', '').split('(').first.trim();
+      final fullName = '${base.name} $suffix';
+      final armor = ArmorDef(
+        name: fullName,
+        maxHp: base.maxHp + (lower.contains('+2 pv') ? 2 : (lower.contains('+1 pv') ? 1 : 0)),
+        slot: base.slot,
+        special: entry.text,
+      );
+      _deliverItem(
+        BackpackItem(
+          name: fullName,
+          description: entry.text,
+          kind: 'armor',
+          armor: armor,
+        ),
+        dropAt: dropAt,
+        rarity: 'magic',
+      );
+      return;
+    }
+    if (entry.text.contains('[Arma]') && dungeon.weapons.isNotEmpty) {
+      final base = dungeon.weapons[dice.d6().clamp(1, dungeon.weapons.length) - 1];
+      final suffix = entry.text.replaceFirst('[Arma]', '').split('(').first.trim();
+      final fullName = '${base.name} $suffix';
+      final weapon = WeaponDef(
+        name: fullName,
+        damage: base.damage,
+        twoHanded: base.twoHanded,
+        special: entry.text,
+      );
+      _deliverItem(
+        BackpackItem(
+          name: fullName,
+          description: '${base.damage} • ${entry.text}',
+          kind: 'weapon',
+          weapon: weapon,
+        ),
+        dropAt: dropAt,
+        rarity: 'magic',
+      );
+      return;
+    }
+
+    _deliverItem(
+      BackpackItem(
+        name: entry.text.split('(').first.trim(),
+        description: entry.text,
+        kind: kind,
+      ),
+      dropAt: dropAt,
+      rarity: 'magic',
+    );
   }
 
-  void _addToBackpack(BackpackItem item) {
+  void _deliverItem(BackpackItem item, {GridPoint? dropAt, String rarity = 'common'}) {
+    if (dropAt != null) {
+      _spawnDrop(dropAt, item: item, rarity: rarity);
+      return;
+    }
+    _addToBackpack(item, rarity: rarity);
+  }
+
+  void _addToBackpack(BackpackItem item, {String rarity = 'common'}) {
     if (backpack.length >= 10) {
-      _log('Mochila cheia (10/10)! ${item.name} ficou no chão.');
+      _spawnDrop(heroPos, item: item, rarity: rarity);
+      _log('Mochila cheia (10/10)! ${item.name} caiu no chão.');
       return;
     }
     backpack.add(item);

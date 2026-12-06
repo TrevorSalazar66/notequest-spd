@@ -118,4 +118,41 @@ void main() {
       expect(map.hasStairsDown, isTrue, reason: 'Andar com seed $seed ficou sem escadaria!');
     }
   });
+
+  test('Auto-walk segue caminho A* automaticamente e drop/coleta física funciona', () {
+    final state = NoteQuestGameState(repo: repo, dice: DiceRoller(19));
+    state.startNewRun(name: 'Explorador');
+    final start = state.heroPos;
+    final dest = GridPoint(start.x + 2, start.y + 1);
+
+    // Larga um item na posição inicial
+    state.backpack.add(const BackpackItem(
+      name: 'Poção de Vida',
+      description: 'Recupera todos os PV.',
+      kind: 'potion_hp',
+    ));
+    state.dropBackpackItem(0);
+    expect(state.backpack, isEmpty);
+    expect(state.groundDrops.length, 1);
+
+    // Toca em tile distante e deixa o auto-walk completar o trajeto
+    state.handleTileTap(dest);
+    var ticks = 0;
+    while (state.autoWalkPath.isNotEmpty && ticks < 20) {
+      state.tickAutoWalk();
+      ticks++;
+    }
+    expect(state.heroPos, dest);
+
+    // Volta andando até o drop e verifica coleta automática
+    state.handleTileTap(start);
+    ticks = 0;
+    while (state.autoWalkPath.isNotEmpty && ticks < 20) {
+      state.tickAutoWalk();
+      ticks++;
+    }
+    expect(state.heroPos, start);
+    expect(state.backpack.length, 1);
+    expect(state.groundDrops, isEmpty);
+  });
 }

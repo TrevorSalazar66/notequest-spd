@@ -45,6 +45,8 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   double zoom = 1.0;
   double _time = 0.0;
   double _shakeTimer = 0.0;
+  double _autoWalkTimer = 0.0;
+  static const double _autoWalkStepDelay = 0.10;
 
   late _EntityAnimState _heroAnim;
   final Map<int, _EntityAnimState> _monsterAnims = {};
@@ -52,6 +54,7 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
   bool _assetsLoaded = false;
   final Map<String, List<Sprite>> _biomeTiles = {};
   final Map<String, Sprite> _entitySprites = {};
+  final Map<String, Sprite> _dropSprites = {};
   final Map<String, List<Sprite>> _vfxFrames = {};
   final List<_ActiveVfx> _activeVfx = [];
   List<Sprite> _wallTorchFrames = const [];
@@ -230,10 +233,28 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
         Sprite(torchImg, srcPosition: Vector2(i * 16.0, 0), srcSize: Vector2(16, 16)),
     ];
 
-    // 4. Baús & Mochila de Cadáver 16x16
+    // 4. Baús, Mochila de Cadáver & Sprites de Drops 16x16
     _chestSprite = Sprite(await images.load('ui/item_chest.png'));
     _chestOpenedSprite = Sprite(await images.load('ui/item_chest_opened.png'));
     _corpseBagSprite = Sprite(await images.load('ui/item_bag.png'));
+
+    for (final dropAsset in [
+      'ui/item_coin.png',
+      'ui/item_key.png',
+      'ui/item_potion.png',
+      'ui/item_scroll.png',
+      'ui/item_sword.png',
+      'ui/item_armor.png',
+      'ui/item_lantern.png',
+      'ui/item_master_key.png',
+      'ui/item_crown.png',
+      'ui/item_elixir_fury.png',
+      'ui/item_elixir_luck.png',
+      'ui/item_gem.png',
+      'ui/item_bag.png',
+    ]) {
+      _dropSprites[dropAsset] = Sprite(await images.load(dropAsset));
+    }
     _assetsLoaded = true;
   }
 
@@ -402,6 +423,17 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
     super.update(dt);
     _time += dt;
     if (_shakeTimer > 0) _shakeTimer = max(0, _shakeTimer - dt);
+
+    // Auto-walk fluido estilo SPD (segue o caminho A* enquanto seguro)
+    if (state.autoWalkPath.isNotEmpty || state.pendingAutoInteractTarget != null) {
+      _autoWalkTimer += dt;
+      if (_autoWalkTimer >= _autoWalkStepDelay) {
+        _autoWalkTimer = 0;
+        state.tickAutoWalk();
+      }
+    } else {
+      _autoWalkTimer = 0;
+    }
 
     // Animação suave do Herói (step-lerp + flip direcional)
     final heroTarget = Vector2(state.heroPos.x * tileSize, state.heroPos.y * tileSize);
@@ -620,6 +652,72 @@ class NoteQuestFlameGame extends FlameGame with TapCallbacks, PanDetector {
           overridePaint: _pixelPaint,
         );
       }
+    }
+
+    // 1.3 Preview do caminho A* (trilha de pontos + anel no destino estilo SPD)
+    if (state.autoWalkPath.isNotEmpty) {
+      final pathPaint = Paint()..color = const Color(0xAAFFCA28);
+      for (var i = 0; i < state.autoWalkPath.length; i++) {
+        final p = state.autoWalkPath[i];
+        final cx = (p.x + 0.5) * tileSize;
+        final cy = (p.y + 0.5) * tileSize;
+        if (i == state.autoWalkPath.length - 1) {
+          canvas.drawCircle(
+            Offset(cx, cy),
+            tileSize * 0.28,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.5
+              ..color = const Color(0xDDFFCA28),
+          );
+        } else {
+          canvas.drawCircle(Offset(cx, cy), 4.0, pathPaint);
+        }
+      }
+    }
+
+    // 1.4 Drops físicos no chão (com brilho de raridade + flutuação estilo SPD)
+    for (final drop in state.groundDrops) {
+      if (!map.inBounds(drop.pos)) continue;
+      final vis = map.visibility[drop.pos.y][drop.pos.x];
+      if (vis == VisibilityState.unseen) continue;
+      final isVis = vis == VisibilityState.visible;
+      final px = drop.pos.x * tileSize;
+      final py = drop.pos.y * tileSize;
+      final bob = isVis ? sin(_time * 5.0 + drop.id * 1.3) * 2.2 : 0.0;
+
+      // Halo de raridade sob o item
+      if (isVis) {
+        final glowColor = switch (drop.rarity) {
+          'gold' => const Color(0x44FFD54F),
+          'magic' => const Color(0x44CE93D8),
+          'potion' => const Color(0x44EF5350),
+          _ => const Color(0x33B0BEC5),
+        };
+        canvas.drawCircle(
+          Offset(px + tileSize * 0.5, py + tileSize * 0.55),
+          tileSize * 0.36,
+          Paint()..color = glowColor,
+        );
+      }
+
+      // Sombra pequena no piso
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(px + tileSize * 0.5, py + tileSize * 0.80),
+          width: tileSize * 0.42,
+          height: tileSize * 0.14,
+        ),
+        _shadowPaint,
+      );
+
+      final sprite = _dropSprites[drop.iconAsset] ?? _corpseBagSprite;
+      sprite.render(
+        canvas,
+        position: Vector2(px + tileSize * 0.12, py + tileSize * 0.10 + bob),
+        size: Vector2.all(tileSize * 0.76),
+        overridePaint: isVis ? _pixelPaint : _exploredPaint,
+      );
     }
 
     // 1.5 Cadáveres/mochilas de personagens anteriores neste andar

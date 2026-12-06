@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../engine/game_state.dart';
 import '../game/notequest_flame_game.dart';
+import 'spd_inventory_modal.dart';
 
 class GameScreen extends StatefulWidget {
   final NoteQuestGameState state;
@@ -289,6 +290,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _buildActionBar(NoteQuestGameState s) {
     final secretHint = s.currentRoomCanHaveSecret;
+    final potionIdx = s.backpack.indexWhere((i) => i.kind == 'potion_hp');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
@@ -311,6 +313,13 @@ class _GameScreenState extends State<GameScreen> {
             () => s.disarmTrapsInRoom(),
           ),
           _actionIconBtn(Icons.visibility_off, 'Furtivo', () => s.attemptStealth()),
+          if (potionIdx != -1)
+            _actionPixelBtn(
+              'assets/images/ui/item_potion.png',
+              'Poção',
+              () => s.useBackpackItem(potionIdx),
+              highlight: s.hp <= s.maxHp ~/ 2,
+            ),
           _actionPixelBtn('assets/images/ui/item_scroll.png', 'Magias', () => _showSpellsDialog(s)),
           _actionPixelBtn('assets/images/ui/item_bag.png', 'Mochila', () => _showBackpackDialog(s)),
           _actionPixelBtn('assets/images/ui/item_coin.png', 'Cidade', () => s.travelToCity()),
@@ -637,61 +646,7 @@ class _GameScreenState extends State<GameScreen> {
   void _showBackpackDialog(NoteQuestGameState s) {
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF211C2D),
-        title: Row(
-          children: [
-            _pixelIcon('assets/images/ui/item_bag.png', size: 22),
-            const SizedBox(width: 8),
-            Text('Mochila (${s.backpack.length}/10)', style: const TextStyle(color: Colors.white)),
-          ],
-        ),
-        content: SizedBox(
-          width: 360,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _pixelIcon('assets/images/ui/item_sword.png', size: 18),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Arma: ${s.equippedWeapon.name} (${s.equippedWeapon.damage})',
-                        style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text('Raça: ${s.race.advantage}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                Text('Classe: ${s.heroClass.advantage}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                const Divider(color: Colors.white24),
-                if (s.backpack.isEmpty)
-                  const Text('Mochila vazia.', style: TextStyle(color: Colors.white54))
-                else
-                  ...s.backpack.asMap().entries.map(
-                        (e) => ListTile(
-                          dense: true,
-                          leading: _pixelIcon(_iconForItem(e.value.kind), size: 20),
-                          title: Text(e.value.name, style: const TextStyle(color: Colors.white)),
-                          subtitle: Text(e.value.description, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                          trailing: TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              s.useBackpackItem(e.key);
-                            },
-                            child: const Text('Usar'),
-                          ),
-                        ),
-                      ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => SpdInventoryModal(state: s),
     );
   }
 
